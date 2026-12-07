@@ -14,6 +14,7 @@ import {
   assertBodyWritable,
   assertCreateFormatSupported,
 } from '../utils/doc-type.js';
+import { defineTool } from './define.js';
 
 async function appendDocToToc(
   client: YuqueClient,
@@ -62,7 +63,7 @@ function toTextResult(payload: unknown) {
 }
 
 export const docTools = {
-  yuque_list_docs: {
+  yuque_list_docs: defineTool({
     description: 'List documents in a repo/book with optional pagination',
     inputSchema: z.object({
       repo_id: z
@@ -82,10 +83,7 @@ export const docTools = {
         .optional()
         .describe('Number of docs per page (default and max: 100)'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: { repo_id: string | number; offset?: number; limit?: number }
-    ) => {
+    handler: async (client, args) => {
       const docs = await client.listDocs(args.repo_id, {
         offset: args.offset,
         limit: args.limit,
@@ -99,9 +97,9 @@ export const docTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_get_doc: {
+  yuque_get_doc: defineTool({
     description:
       'Get a specific document with full content. By default (format omitted or markdown) the body is read through the YMD markdown API; use format lake/html or include_lake to read through the legacy document API instead. 表格 (Sheet) documents are returned as a Markdown table and 数据表 (Table) documents expose body_table, both read through the legacy document API.',
     inputSchema: z.object({
@@ -125,15 +123,7 @@ export const docTools = {
           'Include raw Lake format body (preserves Mermaid source code, diagrams, etc.). Forces the legacy document API path.'
         ),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: {
-        repo_id: string | number;
-        doc_id: string | number;
-        format?: 'markdown' | 'lake' | 'html';
-        include_lake: boolean;
-      }
-    ) => {
+    handler: async (client, args) => {
       if (shouldUseYmd(args.format) && !args.include_lake) {
         const { id: docId, doc: resolvedDoc } = await resolveDoc(client, args.repo_id, args.doc_id);
 
@@ -173,9 +163,9 @@ export const docTools = {
       const doc = await client.getDoc(args.repo_id, args.doc_id);
       return toTextResult(formatDoc(doc, { includeLake: args.include_lake }));
     },
-  },
+  }),
 
-  yuque_create_doc: {
+  yuque_create_doc: defineTool({
     description:
       'Create a new document in a repo/book. Sheet (lakesheet) and Table (laketable) documents cannot be created through the Open API.',
     inputSchema: z.object({
@@ -188,17 +178,7 @@ export const docTools = {
       format: z.string().optional().describe('Content format: markdown, lake, html'),
       public: z.number().optional().describe('Public visibility: 0 (private) or 1 (public)'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: {
-        repo_id: string | number;
-        title: string;
-        slug?: string;
-        body?: string;
-        format?: string;
-        public?: number;
-      }
-    ) => {
+    handler: async (client, args) => {
       assertCreateFormatSupported(args.format);
 
       const data = {
@@ -221,9 +201,9 @@ export const docTools = {
       }
       return { content: result };
     },
-  },
+  }),
 
-  yuque_update_doc: {
+  yuque_update_doc: defineTool({
     description:
       'Update an existing document. Exactly one Yuque write API is used per call: a markdown body (format omitted or markdown) goes through the YMD markdown API and cannot be combined with title/slug/public changes — update metadata in a separate call. Metadata-only updates and lake/html bodies go through the legacy document API. Sheet/Table/Board/Thread documents only accept metadata updates (title, slug, public); their body cannot be written through the Open API.',
     inputSchema: z.object({
@@ -244,18 +224,7 @@ export const docTools = {
         ),
       public: z.number().optional().describe('Public visibility: 0 (private) or 1 (public)'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: {
-        repo_id: string | number;
-        doc_id: string | number;
-        title?: string;
-        slug?: string;
-        body?: string;
-        format?: 'markdown' | 'lake' | 'html';
-        public?: number;
-      }
-    ) => {
+    handler: async (client, args) => {
       const metadata = {
         title: args.title,
         slug: args.slug,
@@ -292,9 +261,9 @@ export const docTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_list_doc_versions: {
+  yuque_list_doc_versions: defineTool({
     description:
       'List the published version history of a document (up to 100 versions, newest first): version id, title, slug and publish time. Use yuque_get_doc_version to read a version body or diff.',
     inputSchema: z.object({
@@ -304,7 +273,7 @@ export const docTools = {
         .positive()
         .describe('Document ID (numeric). Resolve a slug with yuque_get_doc first.'),
     }),
-    handler: async (client: YuqueClient, args: { doc_id: number }) => {
+    handler: async (client, args) => {
       const versions = await client.listDocVersions(args.doc_id);
       return {
         content: [
@@ -315,15 +284,15 @@ export const docTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_get_doc_version: {
+  yuque_get_doc_version: defineTool({
     description:
       'Read one document version: markdown body (body_md, falling back to the raw body) plus the diff against the previous version.',
     inputSchema: z.object({
       version_id: z.number().int().positive().describe('Version ID from yuque_list_doc_versions'),
     }),
-    handler: async (client: YuqueClient, args: { version_id: number }) => {
+    handler: async (client, args) => {
       const version = await client.getDocVersion(args.version_id);
       return {
         content: [
@@ -334,5 +303,5 @@ export const docTools = {
         ],
       };
     },
-  },
+  }),
 };

@@ -19,13 +19,13 @@
 - 在 `src/tools/` 对应 domain 文件里添加 tool 定义；新 domain 则新建文件并导出 `<domain>Tools` 对象。结构固定为：
 
   ```ts
-  yuque_verb_resource: {
+  yuque_verb_resource: defineTool({
     description: '...', // 英文，说明用途和关键参数
     inputSchema: z.object({ ... }), // zod schema，即 MCP 参数契约
-    handler: async (client: YuqueClient, args) => ({
+    handler: async (client, args) => ({ // args 类型由 inputSchema 推导，不要手写
       content: [{ type: 'text' as const, text: JSON.stringify(formatXxx(result), null, 2) }],
     }),
-  }
+  }),
   ```
 
 - 返回值必须经 `src/utils/format.ts` 的 formatter 精简（AI-friendly、最小 token），需要时新增 formatter 并在 `tests/utils/format.test.ts` 补测试。
@@ -35,7 +35,7 @@
 
 - 在 `tests/tools/<domain>.test.ts` 添加 handler 测试，mock `YuqueClient`，参考 `tests/tools/user.test.ts` 的写法。
 - 更新 `tests/mcp/tool-registry-contract.test.ts`：`expectedToolNames` 加入新 tool 名，`requiredFieldsByTool` 加入必填参数；参数含 enum 或 default 的，在 enum/default 测试里补断言。
-- 更新 `tests/mcp/tool-call-contract.test.ts`，覆盖新 tool 的调用路径。
+- 更新 `tests/mcp/tool-call-contract.test.ts`，覆盖新 tool 的调用路径。该测试会用 API 规格校验实际发出的请求；新 tool 用到的接口不在 `scripts/yuque-openapi.json` 里时，先按语雀 OpenAPI / 接口规范补进 `scripts/yuque-openapi-extensions.json`（见 [technical-stack.md](../technical-stack.md#api-specs)），并把 tool 加进 `tests/mcp/openapi-contract.test.ts` 的 `extensionToolNames`。
 
 ## 4. 文档同步
 

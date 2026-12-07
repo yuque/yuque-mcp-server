@@ -48,8 +48,17 @@ HTTP 入口（`src/index.ts`）额外支持：
 
 - Tool tests: 覆盖各 domain tool handler 的行为。
 - Service tests: 覆盖 `YuqueClient` API wrapper。
-- MCP contract tests: 固定 MCP tool surface、JSON Schema 和 OpenAPI 映射。
+- MCP contract tests: 固定 MCP tool surface、JSON Schema 和 OpenAPI 映射。`tests/mcp/tool-call-contract.test.ts` 还会把每个 tool 实际发出的 HTTP 请求（path、query、body）交给 `tests/mcp/api-request-spec.ts` 对照 API 规格校验：未声明的字段、缺失的必填字段、类型不符和 enum 以外的值都会失败。
 - Real API smoke tests: 通过环境变量显式开启（见下节），用真实语雀 API 验证读路径和可选写回读回路径。
+
+## API Specs
+
+请求校验使用仓库内的两份 OpenAPI 规格文件：
+
+- `scripts/yuque-openapi.json`: 语雀公开 v2 OpenAPI 文档快照。
+- `scripts/yuque-openapi-extensions.json`: 本项目使用、但尚未收录进主 OpenAPI 快照的语雀 v2 接口补充规格（小记 `/notes`、YMD `/yfm/docs`、画板 `/yfm/boards`）。
+
+更新步骤：同步最新语雀 OpenAPI 文档至 `scripts/yuque-openapi.json`，同步核对 `scripts/yuque-openapi-extensions.json`（若主文档已覆盖对应接口，可移除重复条目），然后运行 `npm run check` 验证。
 
 ## Test Environment Variables
 

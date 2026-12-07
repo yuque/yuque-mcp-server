@@ -1,6 +1,6 @@
 import { z } from 'zod';
-import type { YuqueClient } from '../services/yuque-client.js';
-import type { YuqueBoardDsl, YuqueBoardType, YuqueResourceType } from '../services/types.js';
+import type { YuqueBoardDsl } from '../services/types.js';
+import { defineTool } from './define.js';
 
 const resourceTypeSchema = z
   .enum(['board'])
@@ -101,19 +101,11 @@ const updateResourceSchema = z
   });
 
 export const resourceTools = {
-  yuque_get_resource: {
+  yuque_get_resource: defineTool({
     description:
       'Read a structured resource view from a Yuque document. Currently resource_type only supports board; pass the raw resource_id, not board://<resource_id>.',
     inputSchema: getResourceSchema,
-    handler: async (
-      client: YuqueClient,
-      args: {
-        resource_type: YuqueResourceType;
-        doc_id?: number;
-        url?: string;
-        resource_id: string;
-      }
-    ) => {
+    handler: async (client, args) => {
       const result = await client.getResource(args);
       return {
         content: [
@@ -124,23 +116,13 @@ export const resourceTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_create_resource: {
+  yuque_create_resource: defineTool({
     description:
       'Create a structured resource in a Yuque document. Currently resource_type only supports board: mindmap, flowchart, or architecturediagram.',
     inputSchema: createResourceSchema,
-    handler: async (
-      client: YuqueClient,
-      args: {
-        resource_type: YuqueResourceType;
-        doc_id?: number;
-        url?: string;
-        type: YuqueBoardType;
-        dsl: string;
-        insert_after_lake_id?: string;
-      }
-    ) => {
+    handler: async (client, args) => {
       const result = await client.createResource(args);
       return {
         content: [
@@ -151,23 +133,13 @@ export const resourceTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_update_resource: {
+  yuque_update_resource: defineTool({
     description:
       'Update a structured resource in a Yuque document. Currently resource_type only supports board; provide exactly one of text or dsl.',
     inputSchema: updateResourceSchema,
-    handler: async (
-      client: YuqueClient,
-      args: {
-        resource_type: YuqueResourceType;
-        doc_id?: number;
-        url?: string;
-        resource_id: string;
-        text?: string;
-        dsl?: YuqueBoardDsl;
-      }
-    ) => {
+    handler: async (client, args) => {
       const result = await client.updateResource(args);
       return {
         content: [
@@ -178,5 +150,5 @@ export const resourceTools = {
         ],
       };
     },
-  },
+  }),
 };

@@ -500,10 +500,10 @@ describe('YuqueClient', () => {
       const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
       mockClient.get.mockResolvedValue({ data: { data: mockNotes } });
 
-      const result = await client.listNotes(0, 2, 20);
+      const result = await client.listNotes({ status: 0, offset: 20, limit: 20 });
       expect(result).toEqual(mockNotes);
       expect(mockClient.get).toHaveBeenCalledWith('/notes', {
-        params: { status: 0, page: 2, limit: 20 },
+        params: { status: 0, offset: 20, limit: 20 },
       });
     });
 

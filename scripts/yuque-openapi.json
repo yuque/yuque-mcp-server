@@ -153,6 +153,10 @@
                 "body": {
                   "type": "string",
                   "description": "正文内容"
+                },
+                "expected_content_hash": {
+                  "type": "string",
+                  "description": "HTML 正文的基础版本，来自详情响应 content_hash。"
                 }
               }
             }
@@ -242,6 +246,10 @@
                 "body": {
                   "type": "string",
                   "description": "正文内容"
+                },
+                "expected_content_hash": {
+                  "type": "string",
+                  "description": "HTML 正文的基础版本，来自详情响应 content_hash。"
                 }
               }
             }
@@ -1037,6 +1045,17 @@
             ],
             "description": "\n成员角色\n(0:管理员, 1:成员, 2:只读成员)"
           },
+          "status": {
+            "type": "integer",
+            "enum": [
+              -2,
+              -1,
+              0,
+              1,
+              2
+            ],
+            "description": "\n成员状态\n(0:已邀请, 1:已加入, 2:正在申请, -1:已离职, -2:已屏蔽)"
+          },
           "created_at": {
             "type": "string",
             "format": "date-time",
@@ -1062,6 +1081,10 @@
             "type": "integer",
             "format": "int64",
             "description": "\n文档 ID"
+          },
+          "content_hash": {
+            "type": "string",
+            "description": "\nHtmlDoc 正文版本。更新正文时传入 expected_content_hash。"
           },
           "type": {
             "type": "string",
@@ -2060,9 +2083,7 @@
   },
   "security": [
     {
-      "authToken": [
-
-      ]
+      "authToken": []
     }
   ],
   "paths": {

@@ -30,7 +30,7 @@ MCP client
 - 创建 `Server`，server name 为 `yuque-mcp`。
 - 合并 `userTools`、`bookTools`、`docTools`、`tocTools`、`searchTools`、`noteTools`、`resourceTools`。
 - 注册 `tools/list` handler，返回每个 tool 的 name、description 和 JSON Schema。
-- 注册 `tools/call` handler，先用 Zod schema parse 参数，再调用对应 tool handler。
+- 注册 `tools/call` handler，调用 tool 的 `run`：先用 Zod schema parse 参数，再调用 handler。
 - 统一把 tool handler 抛出的错误转换成 MCP error result。
 
 ## Tool Layer
@@ -45,7 +45,7 @@ MCP client
 - `note.ts`: 小记。
 - `resource.ts`: 结构化资源，目前只支持 board。
 
-每个 tool 都遵循同一结构：`description`、`inputSchema`、`handler`。这种 shape 让 tool registry 可以统一生成 `tools/list` 返回值，也让 contract tests 更容易覆盖。
+每个 tool 都用 `src/tools/define.ts` 的 `defineTool({ description, inputSchema, handler })` 定义。handler 的 `args` 类型由 `inputSchema` 推导（`z.output`），不手写，schema 改了 handler 会直接类型报错；`defineTool` 同时生成 `run`，server registry 只依赖 `description`、`inputSchema`、`run`，不需要类型断言。
 
 ## Service Layer
 

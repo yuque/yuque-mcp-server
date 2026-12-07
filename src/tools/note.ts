@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { marked } from 'marked';
-import type { YuqueClient } from '../services/yuque-client.js';
 import type { YuqueNote } from '../services/types.js';
+import { defineTool } from './define.js';
 
 /**
  * PUT /notes/:id requires source, html and abstract together. createNote accepts markdown and
@@ -55,19 +55,27 @@ function formatNote(note: YuqueNote) {
   };
 }
 
+/** Page size GET /notes falls back to when limit is omitted. */
+const NOTES_DEFAULT_LIMIT = 10;
+
 export const noteTools = {
-  yuque_list_notes: {
+  yuque_list_notes: defineTool({
     description: 'List all notes (小记) for the current user with pagination',
     inputSchema: z.object({
-      status: z.number().optional().describe('Filter by status: 0 (normal), 9 (deleted)'),
-      page: z.number().optional().describe('Page number (default: 1)'),
-      limit: z.number().optional().describe('Number of notes per page (default: 20)'),
+      status: z.number().optional().describe('Filter by status: 0 (inbox), 9 (archived)'),
+      page: z.number().int().min(1).optional().describe('Page number (default: 1)'),
+      limit: z
+        .number()
+        .int()
+        .min(1)
+        .max(50)
+        .optional()
+        .describe('Number of notes per page (default: 10, max: 50)'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: { status?: number; page?: number; limit?: number }
-    ) => {
-      const result = await client.listNotes(args.status, args.page, args.limit);
+    handler: async (client, args) => {
+      const offset =
+        args.page === undefined ? undefined : (args.page - 1) * (args.limit ?? NOTES_DEFAULT_LIMIT);
+      const result = await client.listNotes({ status: args.status, offset, limit: args.limit });
       const allNotes = [...result.pin_notes, ...result.notes];
       return {
         content: [
@@ -87,14 +95,14 @@ export const noteTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_get_note: {
+  yuque_get_note: defineTool({
     description: 'Get a specific note with full content',
     inputSchema: z.object({
       note_id: z.number().describe('Note ID'),
     }),
-    handler: async (client: YuqueClient, args: { note_id: number }) => {
+    handler: async (client, args) => {
       const note = await client.getNote(args.note_id);
       return {
         content: [
@@ -105,14 +113,14 @@ export const noteTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_create_note: {
+  yuque_create_note: defineTool({
     description: 'Create a new note (小记)',
     inputSchema: z.object({
       body: z.string().describe('Note content (plain text or markdown)'),
     }),
-    handler: async (client: YuqueClient, args: { body: string }) => {
+    handler: async (client, args) => {
       const result = await client.createNote({ body: args.body });
       return {
         content: [
@@ -133,9 +141,9 @@ export const noteTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_update_note: {
+  yuque_update_note: defineTool({
     description:
       'Update an existing note: replace its content and/or archive or restore it. Provide body to rewrite the content (markdown), status to archive (archived) or restore (unarchived); at least one of them is required.',
     inputSchema: z
@@ -153,10 +161,7 @@ export const noteTools = {
         message: 'Provide body, status, or both',
         path: ['body'],
       }),
-    handler: async (
-      client: YuqueClient,
-      args: { note_id: number; body?: string; status?: 'unarchived' | 'archived' }
-    ) => {
+    handler: async (client, args) => {
       if (args.body === undefined && args.status === undefined) {
         throw new Error('yuque_update_note requires body, status, or both');
       }
@@ -190,5 +195,5 @@ export const noteTools = {
         ],
       };
     },
-  },
+  }),
 };
