@@ -81,7 +81,15 @@ npx yuque-mcp install --token=YOUR_TOKEN --client=cursor --host=https://your-spa
 <details>
 <summary>从旧配置迁移？</summary>
 
-`YUQUE_PERSONAL_TOKEN`、`YUQUE_BASE_URL` 和 `--base-url` 仍作为兼容 fallback 生效。优先级：`YUQUE_TOKEN` > `YUQUE_PERSONAL_TOKEN` > `--token`；`YUQUE_HOST` > `--host` > `YUQUE_BASE_URL` > `--base-url`。新配置请使用 `YUQUE_TOKEN` 和 `YUQUE_HOST`。
+从 2.0 起，`YUQUE_PERSONAL_TOKEN`、`YUQUE_BASE_URL` 和 `--base-url` 不再生效，Server 启动时会打印警告并忽略它们。请在客户端配置中改名：
+
+| 已移除                 | 改用          |
+| ---------------------- | ------------- |
+| `YUQUE_PERSONAL_TOKEN` | `YUQUE_TOKEN` |
+| `YUQUE_BASE_URL`       | `YUQUE_HOST`  |
+| `--base-url`           | `--host`      |
+
+`YUQUE_HOST` 同样接受以 `/api/v2` 结尾的完整 API 地址，原有值可以直接搬过去。重新执行 `npx yuque-mcp install` 也会用新变量名重写配置。
 
 </details>
 

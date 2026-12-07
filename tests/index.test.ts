@@ -188,7 +188,7 @@ describe('HTTP entry', () => {
     await expect(importHttpEntry()).rejects.toThrow('exit:1');
 
     expect(error).toHaveBeenCalledWith(
-      'Error: YUQUE_TOKEN environment variable, YUQUE_PERSONAL_TOKEN environment variable, or --token argument is required'
+      'Error: YUQUE_TOKEN environment variable or --token argument is required'
     );
   });
 

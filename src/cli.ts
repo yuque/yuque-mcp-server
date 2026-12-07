@@ -1,7 +1,12 @@
 #!/usr/bin/env node
 import { createRequire } from 'node:module';
 import { handleCliSubcommands } from './cli-install.js';
-import { MISSING_TOKEN_MESSAGE, resolveYuqueBaseURL, resolveYuqueToken } from './config.js';
+import {
+  MISSING_TOKEN_MESSAGE,
+  findRemovedSettingWarnings,
+  resolveYuqueBaseURL,
+  resolveYuqueToken,
+} from './config.js';
 import { runStdioServer } from './server.js';
 
 // Handle install/setup subcommands before starting the MCP server
@@ -10,6 +15,8 @@ if (handleCliSubcommands(process.argv)) {
   // For async subcommands (setup), the process will exit when done.
 } else {
   // Normal MCP server startup
+  for (const warning of findRemovedSettingWarnings()) console.error(warning);
+
   const token = resolveYuqueToken();
 
   if (!token) {

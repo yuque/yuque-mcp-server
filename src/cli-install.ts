@@ -207,8 +207,6 @@ export interface InstallOptions {
   token: string;
   client: ClientId;
   host?: string;
-  /** @deprecated Use host. Kept so older callers can still generate config. */
-  baseURL?: string;
 }
 
 export function getSupportedClients(): ClientId[] {
@@ -256,7 +254,7 @@ export function installToClient(options: InstallOptions): string {
 
   // Inject/update the yuque entry
   const serversObj = config[configKey] as Record<string, unknown>;
-  const host = options.host ?? options.baseURL;
+  const host = options.host;
   serversObj['yuque'] = clientConfig.buildEntry
     ? clientConfig.buildEntry(options.token, host)
     : buildServerEntry(options.token, host);
@@ -279,6 +277,11 @@ export function runInstall(args: string[]): void {
   const hostArg = args.find((a) => a.startsWith('--host='));
   const baseURLArg = args.find((a) => a.startsWith('--base-url='));
 
+  if (baseURLArg) {
+    console.error('Error: --base-url is no longer supported; use --host=HOST instead.');
+    process.exit(1);
+  }
+
   if (!tokenArg) {
     console.error('Error: --token=YOUR_TOKEN is required.');
     console.error('Usage: npx yuque-mcp install --token=YOUR_TOKEN --client=CLIENT [--host=HOST]');
@@ -295,7 +298,7 @@ export function runInstall(args: string[]): void {
 
   const token = tokenArg.split('=').slice(1).join('=');
   const client = clientArg.split('=').slice(1).join('=') as ClientId;
-  const host = hostArg?.split('=').slice(1).join('=') ?? baseURLArg?.split('=').slice(1).join('=');
+  const host = hostArg?.split('=').slice(1).join('=');
 
   if (!token) {
     console.error('Error: Token value cannot be empty.');
