@@ -1,3 +1,14 @@
+# [1.2.0](https://github.com/yuque/yuque-mcp-server/compare/v1.1.1...v1.2.0) (2026-12-07)
+
+
+* feat!: drop legacy YUQUE_PERSONAL_TOKEN / YUQUE_BASE_URL / --base-url ([5fd4207](https://github.com/yuque/yuque-mcp-server/commit/5fd42072834447e4c70cf5ba8e0dbf8779137c53))
+
+
+### BREAKING CHANGES
+
+* `YUQUE_PERSONAL_TOKEN`, `YUQUE_BASE_URL` and `--base-url` are no longer read. Rename them to `YUQUE_TOKEN`, `YUQUE_HOST` and `--host` (`YUQUE_HOST` accepts a full `/api/v2` URL), or re-run `npx yuque-mcp install`. The server prints a warning when a removed setting is still configured.
+* `InstallOptions.baseURL` is removed; use `host`.
+
 ## [1.1.1](https://github.com/yuque/yuque-mcp-server/compare/v1.1.0...v1.1.1) (2026-12-07)
 
 
