@@ -1,3 +1,9 @@
+## [1.1.1](https://github.com/yuque/yuque-mcp-server/compare/v1.1.0...v1.1.1) (2026-12-07)
+
+
+### Bug Fixes
+
+* paginate notes by offset and check requests against the API spec ([762922e](https://github.com/yuque/yuque-mcp-server/commit/762922e6828092b3da1a0b9326eb4ef48e03ea9a))
 # [1.1.0](https://github.com/yuque/yuque-mcp-server/compare/v1.0.0...v1.1.0) (2026-11-20)
 
 
