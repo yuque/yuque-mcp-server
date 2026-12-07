@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import axios from 'axios';
 import { createServer } from '../../src/server.js';
+import { checkRequestAgainstApiSpec, sentRequests } from './api-request-spec.js';
 
 vi.mock('axios');
 
@@ -286,7 +287,7 @@ const toolCases: ToolCase[] = [
   },
   {
     name: 'yuque_list_notes',
-    args: { status: 0, page: 1, limit: 20 },
+    args: { status: 0, page: 2, limit: 20 },
     setup: (http) => {
       http.get.mockReturnValue(
         apiResponse({ pin_notes: [], notes: [sampleNote()], has_more: false })
@@ -295,7 +296,7 @@ const toolCases: ToolCase[] = [
     assert: (http, result) => {
       expect(parseJson(result)).toMatchObject({ total: 1, pinned: 0 });
       expect(http.get).toHaveBeenCalledWith('/notes', {
-        params: { status: 0, page: 1, limit: 20 },
+        params: { status: 0, offset: 20, limit: 20 },
       });
     },
   },
@@ -466,6 +467,7 @@ describe('MCP tools/call contract', () => {
     const result = await callTool(testCase.name, testCase.args);
 
     testCase.assert(http, result);
+    expect(sentRequests(http).flatMap(checkRequestAgainstApiSpec)).toEqual([]);
   });
 
   it('should map Yuque API errors into MCP tool errors', async () => {

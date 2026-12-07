@@ -1,9 +1,9 @@
 import { z } from 'zod';
-import type { YuqueClient } from '../services/yuque-client.js';
 import { formatRepo } from '../utils/format.js';
+import { defineTool } from './define.js';
 
 export const bookTools = {
-  yuque_list_books: {
+  yuque_list_books: defineTool({
     description: 'List books (知识库) for a user (defaults to the current user)',
     inputSchema: z.object({
       login: z
@@ -18,10 +18,7 @@ export const bookTools = {
         .describe('Pagination offset (number of books to skip)'),
       limit: z.number().int().min(1).max(100).optional().describe('Number of books per page'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: { login?: string; offset?: number; limit?: number }
-    ) => {
+    handler: async (client, args) => {
       const login = args.login ?? (await client.getUser()).login;
       const repos = await client.listUserRepos(login, {
         offset: args.offset,
@@ -36,16 +33,16 @@ export const bookTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_get_book: {
+  yuque_get_book: defineTool({
     description: 'Get a specific book (知识库) by ID or namespace',
     inputSchema: z.object({
       repo_id: z
         .union([z.string(), z.number()])
         .describe('Book ID or namespace (e.g., "user/book_slug")'),
     }),
-    handler: async (client: YuqueClient, args: { repo_id: string | number }) => {
+    handler: async (client, args) => {
       const repo = await client.getRepo(args.repo_id);
       return {
         content: [
@@ -56,9 +53,9 @@ export const bookTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_create_book: {
+  yuque_create_book: defineTool({
     description: 'Create a new book (知识库) for the current user',
     inputSchema: z.object({
       login: z.string().describe('User login name'),
@@ -68,17 +65,7 @@ export const bookTools = {
       public: z.number().optional().describe('Public visibility: 0 (private) or 1 (public)'),
       repo_type: z.string().optional().describe('Book type: Book, Design, etc.'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: {
-        login: string;
-        name: string;
-        slug: string;
-        description?: string;
-        public?: number;
-        repo_type?: string;
-      }
-    ) => {
+    handler: async (client, args) => {
       const data = {
         name: args.name,
         slug: args.slug,
@@ -96,9 +83,9 @@ export const bookTools = {
         ],
       };
     },
-  },
+  }),
 
-  yuque_update_book: {
+  yuque_update_book: defineTool({
     description: 'Update a book (知识库)',
     inputSchema: z.object({
       repo_id: z
@@ -109,16 +96,7 @@ export const bookTools = {
       description: z.string().optional().describe('New book description'),
       public: z.number().optional().describe('Public visibility: 0 (private) or 1 (public)'),
     }),
-    handler: async (
-      client: YuqueClient,
-      args: {
-        repo_id: string | number;
-        name?: string;
-        slug?: string;
-        description?: string;
-        public?: number;
-      }
-    ) => {
+    handler: async (client, args) => {
       const data = {
         name: args.name,
         slug: args.slug,
@@ -135,5 +113,5 @@ export const bookTools = {
         ],
       };
     },
-  },
+  }),
 };

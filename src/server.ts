@@ -11,6 +11,7 @@ import { tocTools } from './tools/toc.js';
 import { searchTools } from './tools/search.js';
 import { noteTools } from './tools/note.js';
 import { resourceTools } from './tools/resource.js';
+import type { RegisteredTool } from './tools/define.js';
 
 const require = createRequire(import.meta.url);
 const packageJson = require('../package.json');
@@ -31,8 +32,7 @@ export function createServer(token: string, baseURL?: string) {
     }
   );
 
-  // Combine all tools
-  const allTools = {
+  const allTools: Record<string, RegisteredTool> = {
     ...userTools,
     ...bookTools,
     ...docTools,
@@ -56,17 +56,14 @@ export function createServer(token: string, baseURL?: string) {
   // Register call_tool handler
   server.setRequestHandler(CallToolRequestSchema, async (request) => {
     const toolName = request.params.name;
-    const tool = allTools[toolName as keyof typeof allTools];
+    const tool = Object.hasOwn(allTools, toolName) ? allTools[toolName] : undefined;
 
     if (!tool) {
       throw new Error(`Unknown tool: ${toolName}`);
     }
 
     try {
-      // Validate arguments with zod
-      const args = tool.inputSchema.parse(request.params.arguments);
-      // Call the tool handler
-      return await tool.handler(client, args as never);
+      return await tool.run(client, request.params.arguments);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       return {

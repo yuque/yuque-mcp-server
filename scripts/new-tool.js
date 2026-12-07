@@ -35,10 +35,10 @@ for (const existing of fs.readdirSync(toolsDir)) {
   }
 }
 
-const toolStub = `  ${toolName}: {
+const toolStub = `  ${toolName}: defineTool({
     description: 'TODO: describe what this tool does and its key parameters',
     inputSchema: z.object({}),
-    handler: async (_client: YuqueClient, _args: Record<string, never>) => {
+    handler: async (_client, _args) => {
       return {
         content: [
           {
@@ -48,11 +48,11 @@ const toolStub = `  ${toolName}: {
         ],
       };
     },
-  },
+  }),
 `;
 
 const toolFileContent = `import { z } from 'zod';
-import type { YuqueClient } from '../services/yuque-client.js';
+import { defineTool } from './define.js';
 
 export const ${toolsVar} = {
 ${toolStub}};
@@ -109,6 +109,7 @@ if (!domainExists) {
 console.log(`  4. Replace the placeholder test in tests/tools/${domain}.test.ts with real assertions`);
 console.log('  5. Pin the contract: add the tool to expectedToolNames and requiredFieldsByTool in');
 console.log('     tests/mcp/tool-registry-contract.test.ts, and cover it in tests/mcp/tool-call-contract.test.ts');
+console.log('     (requests are checked against scripts/yuque-openapi*.json; add hidden endpoints to the extensions file)');
 console.log('  6. Document it in docs/capability-scope.md: summary table, domain section,');
 console.log('     and every "N 个 MCP tools" count (a contract test verifies this)');
 console.log('  7. npm run check must pass before you open the PR');

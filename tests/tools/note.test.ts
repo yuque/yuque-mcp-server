@@ -67,7 +67,7 @@ describe('noteTools', () => {
         slug: 'regular',
         is_pinned: false,
       });
-      expect(mockClient.listNotes).toHaveBeenCalledWith(0, 2, 10);
+      expect(mockClient.listNotes).toHaveBeenCalledWith({ status: 0, offset: 10, limit: 10 });
     });
   });
 

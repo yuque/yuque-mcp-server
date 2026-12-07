@@ -1,0 +1,202 @@
+{
+  "info": {
+    "title": "语雀 OpenAPI extensions used by yuque-mcp",
+    "description": "Supplementary OpenAPI definitions for public Yuque v2 endpoints used by yuque-mcp that are not yet included in scripts/yuque-openapi.json."
+  },
+  "paths": {
+    "/api/v2/notes": {
+      "get": {
+        "operationId": "api_v2_note_list",
+        "parameters": [
+          { "name": "offset", "in": "query", "schema": { "type": "integer", "minimum": 0 } },
+          {
+            "name": "limit",
+            "in": "query",
+            "schema": { "type": "integer", "minimum": 1, "maximum": 50 }
+          },
+          { "name": "q", "in": "query", "schema": { "type": "string" } },
+          { "name": "tag", "in": "query", "schema": { "type": "integer" } },
+          {
+            "name": "order",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["content_updated_at", "first_published_at"] }
+          },
+          {
+            "name": "filter_type",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "all",
+                "archive",
+                "image",
+                "bookmark",
+                "attachment",
+                "archived",
+                "share",
+                "dingTalkRobot",
+                "wechatRobot",
+                "yuqueChromeExtension"
+              ]
+            }
+          },
+          { "name": "include_body", "in": "query", "schema": { "type": "boolean" } },
+          { "name": "merge_dynamic_data", "in": "query", "schema": { "type": "integer" } },
+          {
+            "name": "status",
+            "in": "query",
+            "description": "0: unarchived, 9: archived. The validator also lets the enum key strings through, but only the numbers filter.",
+            "schema": { "type": "integer", "enum": [0, 9] }
+          },
+          { "name": "with_pinned_notes", "in": "query", "schema": { "type": "boolean" } }
+        ]
+      },
+      "post": {
+        "operationId": "api_v2_note_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["body"],
+                "properties": {
+                  "format": { "type": "string", "enum": ["markdown", "html", "lake"] },
+                  "body": { "type": "string" },
+                  "tag_meta_ids": { "type": "array", "items": { "type": "integer" } }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/notes/{id}": {
+      "get": {
+        "operationId": "api_v2_note_show",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          { "name": "deny_body", "in": "query", "schema": { "type": "integer" } }
+        ]
+      },
+      "put": {
+        "operationId": "api_v2_note_update",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["html", "source", "abstract"],
+                "properties": {
+                  "html": { "type": "string" },
+                  "source": { "type": "string" },
+                  "abstract": { "type": "string" },
+                  "real_save_type": { "type": "integer" },
+                  "has_image": { "type": "boolean" },
+                  "has_bookmark": { "type": "boolean" },
+                  "has_attachment": { "type": "boolean" },
+                  "sync_dynamic_data": { "type": "boolean" },
+                  "latest_update_user_uuid": { "type": "string" },
+                  "status": {
+                    "type": "integer",
+                    "enum": [0, 9],
+                    "description": "0: unarchived, 9: archived. The strings 'unarchived'/'archived' pass validation but are ignored."
+                  },
+                  "published_at": { "type": "integer" },
+                  "content_updated_at": { "type": "integer" },
+                  "word_count": { "type": "integer" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/yfm/docs": {
+      "get": {
+        "operationId": "api_v2_yfm_doc_show",
+        "parameters": [
+          { "name": "doc_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "url", "in": "query", "schema": { "type": "string", "maxLength": 2048 } },
+          { "name": "sync", "in": "query", "schema": { "type": "boolean" } }
+        ]
+      },
+      "put": {
+        "operationId": "api_v2_yfm_doc_update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["yfm"],
+                "properties": {
+                  "doc_id": { "type": "integer" },
+                  "url": { "type": "string", "maxLength": 2048 },
+                  "yfm": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/yfm/boards": {
+      "get": {
+        "operationId": "api_v2_yfm_board_show",
+        "parameters": [
+          { "name": "doc_id", "in": "query", "schema": { "type": "integer" } },
+          { "name": "url", "in": "query", "schema": { "type": "string", "maxLength": 2048 } },
+          {
+            "name": "resource_id",
+            "in": "query",
+            "schema": { "type": "string", "maxLength": 2048 }
+          }
+        ]
+      },
+      "post": {
+        "operationId": "api_v2_yfm_board_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["type", "dsl"],
+                "properties": {
+                  "doc_id": { "type": "integer" },
+                  "url": { "type": "string", "maxLength": 2048 },
+                  "type": {
+                    "type": "string",
+                    "enum": ["mindmap", "flowchart", "architecturediagram"]
+                  },
+                  "dsl": { "type": "string" },
+                  "insert_after_lake_id": { "type": "string", "maxLength": 2048 }
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "operationId": "api_v2_yfm_board_update",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "doc_id": { "type": "integer" },
+                  "url": { "type": "string", "maxLength": 2048 },
+                  "resource_id": { "type": "string", "maxLength": 2048 },
+                  "text": { "type": "string" },
+                  "dsl": { "type": "object" }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

@@ -272,13 +272,15 @@ export class YuqueClient {
 
   // ── Note APIs ──────────────────────────────────────────────
 
-  /** List all notes (小记) for the current user with pagination. */
-  async listNotes(status?: number, page?: number, limit?: number): Promise<YuqueNotesResponse> {
+  /** List notes (小记) for the current user; GET /notes paginates by offset, not page. */
+  async listNotes(
+    options: { status?: number; offset?: number; limit?: number } = {}
+  ): Promise<YuqueNotesResponse> {
     return withErrorHandling(async () => {
       const params: Record<string, number> = {};
-      if (status !== undefined) params.status = status;
-      if (page !== undefined) params.page = page;
-      if (limit !== undefined) params.limit = limit;
+      if (options.status !== undefined) params.status = options.status;
+      if (options.offset !== undefined) params.offset = options.offset;
+      if (options.limit !== undefined) params.limit = options.limit;
       const r = await this.client.get<YuqueApiResponse<YuqueNotesResponse>>('/notes', { params });
       return r.data.data;
     });
