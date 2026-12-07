@@ -1,0 +1,19 @@
+tests/real-api/smoke.test.ts
+  s_6640595110c459::t_477f446991998a 123-124
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.4",
+  "base_commit_sha": "b5752a16203387f7c4c0e815eddc3e94120bd1c3",
+  "prompts": {},
+  "sessions": {
+    "s_6640595110c459": {
+      "agent_id": {
+        "tool": "claude",
+        "id": "6b9353d5-68e9-4764-8030-1d04a03a85e7",
+        "model": "claude-opus-5-5"
+      },
+      "human_author": "季初 <jichu@U-4WQG022M-1941.local>"
+    }
+  }
+}
