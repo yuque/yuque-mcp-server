@@ -81,7 +81,15 @@ npx yuque-mcp install --token=YOUR_TOKEN --client=cursor --host=https://your-spa
 <details>
 <summary>Migrating from an older config?</summary>
 
-`YUQUE_PERSONAL_TOKEN`, `YUQUE_BASE_URL`, and `--base-url` still work as legacy fallbacks. Precedence: `YUQUE_TOKEN` > `YUQUE_PERSONAL_TOKEN` > `--token`, and `YUQUE_HOST` > `--host` > `YUQUE_BASE_URL` > `--base-url`. New configs should use `YUQUE_TOKEN` and `YUQUE_HOST`.
+Since 2.0, `YUQUE_PERSONAL_TOKEN`, `YUQUE_BASE_URL`, and `--base-url` are no longer read — the server prints a warning and ignores them. Rename them in your client config:
+
+| Removed                | Use instead   |
+| ---------------------- | ------------- |
+| `YUQUE_PERSONAL_TOKEN` | `YUQUE_TOKEN` |
+| `YUQUE_BASE_URL`       | `YUQUE_HOST`  |
+| `--base-url`           | `--host`      |
+
+`YUQUE_HOST` also accepts a full API base URL ending in `/api/v2`, so existing values can be moved over unchanged. Re-running `npx yuque-mcp install` rewrites the entry with the new names.
 
 </details>
 

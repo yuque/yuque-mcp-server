@@ -3,7 +3,14 @@ import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/
 import { isInitializeRequest } from '@modelcontextprotocol/sdk/types.js';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
-import { MISSING_TOKEN_MESSAGE, resolveYuqueBaseURL, resolveYuqueToken } from './config.js';
+import {
+  MISSING_TOKEN_MESSAGE,
+  findRemovedSettingWarnings,
+  resolveYuqueBaseURL,
+  resolveYuqueToken,
+} from './config.js';
+
+for (const warning of findRemovedSettingWarnings()) console.error(warning);
 
 const resolvedToken = resolveYuqueToken();
 

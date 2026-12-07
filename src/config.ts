@@ -1,5 +1,12 @@
 export const MISSING_TOKEN_MESSAGE =
-  'Error: YUQUE_TOKEN environment variable, YUQUE_PERSONAL_TOKEN environment variable, or --token argument is required';
+  'Error: YUQUE_TOKEN environment variable or --token argument is required';
+
+/** Settings removed in 2.0, mapped to their replacement. */
+const REMOVED_SETTINGS: ReadonlyArray<{ name: string; flag?: boolean; replacement: string }> = [
+  { name: 'YUQUE_PERSONAL_TOKEN', replacement: 'YUQUE_TOKEN' },
+  { name: 'YUQUE_BASE_URL', replacement: 'YUQUE_HOST' },
+  { name: 'base-url', flag: true, replacement: '--host' },
+];
 
 function readArg(argv: string[], name: string): string | undefined {
   return argv
@@ -32,15 +39,28 @@ export function resolveYuqueToken(
   argv: string[] = process.argv,
   env: NodeJS.ProcessEnv = process.env
 ): string | undefined {
-  return env.YUQUE_TOKEN || env.YUQUE_PERSONAL_TOKEN || readArg(argv, 'token');
+  return env.YUQUE_TOKEN || readArg(argv, 'token');
 }
 
 export function resolveYuqueBaseURL(
   argv: string[] = process.argv,
   env: NodeJS.ProcessEnv = process.env
 ): string | undefined {
-  const hostOrBaseURL =
-    env.YUQUE_HOST || readArg(argv, 'host') || env.YUQUE_BASE_URL || readArg(argv, 'base-url');
+  return normalizeYuqueBaseURL(env.YUQUE_HOST || readArg(argv, 'host'));
+}
 
-  return normalizeYuqueBaseURL(hostOrBaseURL);
+/**
+ * Warnings for settings that are no longer read, so users upgrading from 1.x
+ * learn what to rename instead of silently losing their configuration.
+ */
+export function findRemovedSettingWarnings(
+  argv: string[] = process.argv,
+  env: NodeJS.ProcessEnv = process.env
+): string[] {
+  return REMOVED_SETTINGS.filter(({ name, flag }) =>
+    flag ? readArg(argv, name) !== undefined : Boolean(env[name])
+  ).map(
+    ({ name, flag, replacement }) =>
+      `Warning: ${flag ? `--${name}` : name} is no longer supported and is ignored; use ${replacement} instead.`
+  );
 }

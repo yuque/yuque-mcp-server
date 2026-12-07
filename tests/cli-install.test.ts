@@ -325,23 +325,6 @@ describe('installToClient', () => {
     });
   });
 
-  it('should keep legacy baseURL callers working', () => {
-    const configPath = path.join(tmpDir, 'base-url', 'mcp.json');
-    mockConfigPath('cursor', configPath);
-
-    installToClient({
-      token: 'base-token',
-      client: 'cursor',
-      baseURL: 'https://yuque.internal/api/v2',
-    });
-
-    const content = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-    expect(content.mcpServers.yuque.env).toEqual({
-      YUQUE_TOKEN: 'base-token',
-      YUQUE_HOST: 'https://yuque.internal/api/v2',
-    });
-  });
-
   it('should create parent directories recursively', () => {
     const configPath = path.join(tmpDir, 'deep', 'nested', 'dir', 'mcp.json');
     mockConfigPath('cursor', configPath);
@@ -557,22 +540,19 @@ describe('runInstall', () => {
     expect(log).toHaveBeenCalledWith(expect.stringContaining('Successfully configured'));
   });
 
-  it('should accept legacy --base-url in CLI arguments', () => {
+  it('should reject the removed --base-url argument', () => {
     const configPath = path.join(tmpDir, 'run-install-base-url', 'mcp.json');
-    vi.spyOn(console, 'log').mockImplementation(() => {});
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     mockConfigPath('cursor', configPath);
+    mockExit();
 
-    runInstall([
-      '--token=token=with=equals',
-      '--client=cursor',
-      '--base-url=https://yuque.internal/api/v2',
-    ]);
-
-    const content = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-    expect(content.mcpServers.yuque.env).toEqual({
-      YUQUE_TOKEN: 'token=with=equals',
-      YUQUE_HOST: 'https://yuque.internal/api/v2',
-    });
+    expect(() =>
+      runInstall(['--token=tok', '--client=cursor', '--base-url=https://yuque.internal/api/v2'])
+    ).toThrow('exit:1');
+    expect(error).toHaveBeenCalledWith(
+      'Error: --base-url is no longer supported; use --host=HOST instead.'
+    );
+    expect(fs.existsSync(configPath)).toBe(false);
   });
 
   it('should exit when token argument is missing', () => {

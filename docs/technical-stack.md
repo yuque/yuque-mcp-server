@@ -20,9 +20,10 @@
 
 当前运行时配置由 `src/config.ts` 统一解析（CLI 和 HTTP 入口共用），然后传给 server 和 `YuqueClient`：
 
-- Token 读取优先级：`YUQUE_TOKEN` -> `YUQUE_PERSONAL_TOKEN` -> `--token`。
-- Host / Base URL 读取优先级：`YUQUE_HOST` -> `--host` -> `YUQUE_BASE_URL` -> `--base-url`。
-- `YUQUE_HOST` / `--host` 传站点或空间地址（如 `https://your-space.yuque.com`），会自动补全 `/api/v2`；`YUQUE_BASE_URL` / `--base-url` 传完整 API base URL。
+- Token 读取优先级：`YUQUE_TOKEN` -> `--token`。
+- Host 读取优先级：`YUQUE_HOST` -> `--host`。
+- `YUQUE_HOST` / `--host` 传站点或空间地址（如 `https://your-space.yuque.com`），会自动补全 `/api/v2`；已带路径的完整 API base URL 原样使用。
+- 2.0 起移除了 `YUQUE_PERSONAL_TOKEN`、`YUQUE_BASE_URL`、`--base-url`：运行时不再读取，检测到时仅打印迁移警告（`findRemovedSettingWarnings`）；`install` 遇到 `--base-url` 直接报错。
 - 默认语雀 API base URL 由 `YuqueClient` 提供：`https://www.yuque.com/api/v2`。
 - 请求认证 header 为 `X-Auth-Token`。
 - HTTP 入口（`src/index.ts`）监听 `PORT`，默认 `3000`。
@@ -65,15 +66,15 @@ HTTP 入口（`src/index.ts`）额外支持：
 Real API smoke tests（`tests/real-api/smoke.test.ts`）默认跳过，通过以下环境变量显式开启：
 
 - `YUQUE_REAL_API=1`: 开启 real API smoke tests，未设置时整个 describe 跳过。
-- `YUQUE_PERSONAL_TOKEN` 或 `YUQUE_MCP_TEST_TOKEN`: 真实 API 认证 token，必须提供其一（前者优先）。
-- `YUQUE_BASE_URL`: 可选，指向私有部署实例的完整 API base URL。
+- `YUQUE_TOKEN` 或 `YUQUE_MCP_TEST_TOKEN`: 真实 API 认证 token，必须提供其一（前者优先）。
+- `YUQUE_HOST`: 可选，指向空间或私有部署实例。
 - `YUQUE_REAL_REPO_ID`: 可选，指定被测知识库；未设置时自动发现当前用户的第一个知识库。
 - `YUQUE_REAL_WRITE=1` 且 `YUQUE_REAL_WRITE_NOTE_ID=<note id>`: 可选，开启写路径测试；会更新指定小记并在测试结束时恢复原内容，请使用专门的 scratch 小记。
 
 示例：
 
 ```bash
-YUQUE_REAL_API=1 YUQUE_PERSONAL_TOKEN=<token> npx vitest run tests/real-api/smoke.test.ts
+YUQUE_REAL_API=1 YUQUE_TOKEN=<token> npx vitest run tests/real-api/smoke.test.ts
 ```
 
 另外，packed install smoke（`npm run smoke:pack-install`）可用 `YUQUE_MCP_SMOKE_NPM_CACHE` 覆盖 npm cache 路径，CI workflow 已设置该变量。
