@@ -8,12 +8,26 @@ const REMOVED_SETTINGS: ReadonlyArray<{ name: string; flag?: boolean; replacemen
   { name: 'base-url', flag: true, replacement: '--host' },
 ];
 
+export type YuqueMdEngine = 'ymd' | 'legacy';
+
 function readArg(argv: string[], name: string): string | undefined {
   return argv
     .find((arg) => arg.startsWith(`--${name}=`))
     ?.split('=')
     .slice(1)
     .join('=');
+}
+
+export function resolveYuqueMdEngine(
+  argv: string[] = process.argv,
+  env: NodeJS.ProcessEnv = process.env
+): YuqueMdEngine {
+  const raw = (env.YUQUE_MD_ENGINE ?? readArg(argv, 'md-engine'))?.trim().toLowerCase();
+  if (!raw || raw === 'ymd') return 'ymd';
+  if (raw === 'legacy') return 'legacy';
+  throw new Error(
+    `Invalid YUQUE_MD_ENGINE / --md-engine value "${raw}". Expected "ymd" or "legacy".`
+  );
 }
 
 export function normalizeYuqueBaseURL(value: string | undefined): string | undefined {

@@ -4,14 +4,14 @@
 
 ## Tool Summary
 
-当前对外暴露 21 个 MCP tools：
+当前对外暴露 24 个 MCP tools：
 
 | Category  | Tools                                                                          |
 | --------- | ------------------------------------------------------------------------------ |
 | User      | `yuque_get_user`                                                               |
 | Search    | `yuque_search`                                                                 |
 | Books     | `yuque_list_books`, `yuque_get_book`, `yuque_create_book`, `yuque_update_book` |
-| Docs      | `yuque_list_docs`, `yuque_get_doc`, `yuque_create_doc`, `yuque_update_doc`, `yuque_list_doc_versions`, `yuque_get_doc_version` |
+| Docs      | `yuque_list_docs`, `yuque_get_doc`, `yuque_create_doc`, `yuque_update_doc`, `yuque_get_doc_outline`, `yuque_get_doc_section`, `yuque_update_doc_section`, `yuque_list_doc_versions`, `yuque_get_doc_version` |
 | TOC       | `yuque_get_toc`, `yuque_update_toc`                                            |
 | Notes     | `yuque_list_notes`, `yuque_get_note`, `yuque_create_note`, `yuque_update_note` |
 | Resources | `yuque_get_resource`, `yuque_create_resource`, `yuque_update_resource`         |
@@ -36,10 +36,13 @@ Docs 对应语雀文档：
 
 - `yuque_list_docs`: 列出知识库下的文档，支持可选 `offset` / `limit` 分页（API 单页上限 100）。
 - `yuque_get_doc`: 读取文档完整内容。
-- `yuque_create_doc`: 创建文档；TOC 追加行为由当前工具 contract 控制，需要稳定目录位置时可用 TOC tools 读取或调整。
+- `yuque_create_doc`: 创建文档；默认（`format` 省略或 `markdown` 且 MD 引擎为 `ymd`）走 YMD API `POST /api/v2/yfm/docs`，若旧版私有化部署返回 404 则自动降级一次 legacy API；TOC 追加行为由当前工具 contract 控制，需要稳定目录位置时可用 TOC tools 读取或调整。
 - `yuque_update_doc`: 更新文档元数据或内容。
+- `yuque_get_doc_outline`: 读取文档的 YMD 标题章节大纲（返回 `ref`、`title`、`level`）。
+- `yuque_get_doc_section`: 按 `ref` 读取单个章节的 YMD 正文与 `content_hash`（图片标签同步转为 Markdown 图片语法）。
+- `yuque_update_doc_section`: 按 `ref` + `expected_content_hash` 替换单个章节正文，受乐观并发校验保护（内容变更、未发布草稿或并发写入返回 `409`）。
 
-文档 format（格式）当前限定为 `markdown` / `lake` / `html`，并按 format 路由，写入单次调用只走一条语雀 API 链路：
+文档 format（格式）当前限定为 `markdown` / `lake` / `html`，支持通过 `YUQUE_MD_ENGINE=ymd|legacy`（或 `--md-engine=ymd|legacy`，默认 `ymd`）控制 markdown 路径引擎：
 
 - `yuque_get_doc`: format 省略或 `markdown` 时先走 YMD markdown API，返回 YMD 视图（`id`、`title`、`url`、`format`、`body`、`updated_at`）；YMD 报错或返回空 body 时回退一次 legacy document API，用于识别非普通文档（见下）。format 为 `lake` / `html` 或 `include_lake: true` 时只走 legacy document API，返回完整文档字段。
 - `yuque_update_doc`: markdown body 只走 YMD markdown API，且不能与 `title` / `slug` / `public` 混在同一次调用（会显式报错，提示分两次调用）；纯元数据更新或 `lake` / `html` body 只走 legacy document API。
@@ -62,7 +65,7 @@ Docs 对应语雀文档：
 文档版本（历史发布版本）只读查询，对应 `/api/v2/doc_versions`：
 
 - `yuque_list_doc_versions`: 按 `doc_id` 列出已发布版本，最多 100 条、按时间倒序，返回 version id、doc_id、title、slug、created_at 和发版人。
-- `yuque_get_doc_version`: 按 `version_id` 读取单个版本，返回 markdown 正文（优先 `body_md`，缺失时回退 `body`）和 `diff`。
+- `yuque_get_doc_version`: 按 `version_id` 读取单个版本，默认（MD 引擎为 `ymd`）请求 `format=ymd` 并规范化图片链接（旧版私有化返回 400/422 枚举校验错误时自动降级一次 legacy），返回 markdown 正文（优先 `body_md`，缺失时回退 `body`）和 `diff`。
 
 - `doc_id` / `version_id` 都是数字；传 slug 时要先用 `yuque_get_doc` 解析出数字 doc ID。
 - 版本只读：没有创建、回滚或删除版本的 tool。
@@ -105,12 +108,11 @@ Resource locator（资源定位）要求：
 
 ## Out of Scope for Current Tool Surface
 
-以下能力不属于当前 21 个 MCP tools 的稳定 public surface：
+以下能力不属于当前 24 个 MCP tools 的稳定 public surface：
 
 - 文档评论读写。
 - 附件上传或文件管理。
 - 权限、成员、协作设置管理。
-- 文档分段读取或增量 section update。
 - 除 board 以外的结构化资源类型。
 - 版本回滚 / 版本删除（只支持只读查询版本列表和详情）。
 

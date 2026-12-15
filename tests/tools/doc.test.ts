@@ -1,17 +1,28 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { docTools } from '../../src/tools/doc.js';
 import type { YuqueClient } from '../../src/services/yuque-client.js';
+import { YuqueError } from '../../src/utils/error.js';
 
 const mockClient = {
+  mdEngine: 'ymd',
   listDocs: vi.fn(),
   getDoc: vi.fn(),
   getYmdDoc: vi.fn(),
   createDoc: vi.fn(),
+  createYmdDoc: vi.fn(),
   updateDoc: vi.fn(),
   updateYmdDoc: vi.fn(),
+  getYmdDocOutline: vi.fn(),
+  getYmdDocSection: vi.fn(),
+  updateYmdDocSection: vi.fn(),
   updateToc: vi.fn(),
   listDocVersions: vi.fn(),
   getDocVersion: vi.fn(),
+} as unknown as YuqueClient;
+
+const legacyClient = {
+  ...mockClient,
+  mdEngine: 'legacy',
 } as unknown as YuqueClient;
 
 beforeEach(() => vi.clearAllMocks());
@@ -340,7 +351,7 @@ describe('docTools', () => {
   });
 
   describe('yuque_get_doc_version', () => {
-    it('should return the version body and diff', async () => {
+    it('should request format=ymd by default and normalize HTML image tags', async () => {
       (mockClient.getDocVersion as ReturnType<typeof vi.fn>).mockResolvedValue({
         id: 11,
         doc_id: 2,
@@ -349,10 +360,10 @@ describe('docTools', () => {
         user_id: 1,
         format: 'markdown',
         body: '# Raw',
-        body_md: '# Markdown',
+        body_md: '# YMD\n<img src="https://cdn.nlark.com/v1.png" width="100" />',
         body_html: '<h1>Raw</h1>',
         body_asl: '',
-        diff: '+# Markdown',
+        diff: '+# YMD',
         created_at: '2024-03-01T00:00:00.000Z',
         updated_at: '2024-03-01T00:00:00.000Z',
       });
@@ -362,8 +373,82 @@ describe('docTools', () => {
       } as never);
 
       const parsed = JSON.parse(result.content[0].text);
-      expect(parsed).toMatchObject({ id: 11, body: '# Markdown', diff: '+# Markdown' });
-      expect(mockClient.getDocVersion).toHaveBeenCalledWith(11);
+      expect(parsed).toMatchObject({
+        id: 11,
+        body: '# YMD\n![](https://cdn.nlark.com/v1.png)',
+        diff: '+# YMD',
+      });
+      expect(mockClient.getDocVersion).toHaveBeenCalledWith(11, { format: 'ymd' });
+    });
+
+    it.each([
+      [400, 'Bad request: invalid format'],
+      [422, 'Validation Failed: format must be markdown'],
+    ])(
+      'should fall back once to legacy getDocVersion on HTTP %s format enum error',
+      async (status, message) => {
+        (mockClient.getDocVersion as ReturnType<typeof vi.fn>)
+          .mockRejectedValueOnce(new YuqueError(message, status))
+          .mockResolvedValueOnce({
+            id: 11,
+            doc_id: 2,
+            slug: 'doc',
+            title: 'Doc',
+            user_id: 1,
+            format: 'markdown',
+            body: '# Raw',
+            body_md: '# Legacy Markdown',
+            body_html: '<h1>Raw</h1>',
+            body_asl: '',
+            diff: '+# Legacy Markdown',
+            created_at: '2024-03-01T00:00:00.000Z',
+            updated_at: '2024-03-01T00:00:00.000Z',
+          });
+
+        const result = await docTools.yuque_get_doc_version.handler(mockClient, {
+          version_id: 11,
+        } as never);
+
+        const parsed = JSON.parse(result.content[0].text);
+        expect(parsed).toMatchObject({ id: 11, body: '# Legacy Markdown' });
+        expect(mockClient.getDocVersion).toHaveBeenNthCalledWith(1, 11, { format: 'ymd' });
+        expect(mockClient.getDocVersion).toHaveBeenNthCalledWith(2, 11);
+      }
+    );
+
+    it('should not swallow YMD conversion 422 errors on getDocVersion', async () => {
+      (mockClient.getDocVersion as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new YuqueError('YMD_UNSUPPORTED_LAKE_CONTENT: unsupported card', 422)
+      );
+
+      await expect(
+        docTools.yuque_get_doc_version.handler(mockClient, { version_id: 11 } as never)
+      ).rejects.toThrow(/YMD_UNSUPPORTED_LAKE_CONTENT/);
+      expect(mockClient.getDocVersion).toHaveBeenCalledTimes(1);
+    });
+
+    it('should call legacy getDocVersion directly when mdEngine is legacy', async () => {
+      (legacyClient.getDocVersion as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: 11,
+        doc_id: 2,
+        slug: 'doc',
+        title: 'Doc',
+        user_id: 1,
+        format: 'markdown',
+        body: '# Raw',
+        body_md: '# Legacy',
+        body_html: '',
+        body_asl: '',
+        diff: '',
+        created_at: '2024-03-01T00:00:00.000Z',
+        updated_at: '2024-03-01T00:00:00.000Z',
+      });
+
+      const result = await docTools.yuque_get_doc_version.handler(legacyClient, {
+        version_id: 11,
+      } as never);
+      expect(JSON.parse(result.content[0].text)).toMatchObject({ id: 11, body: '# Legacy' });
+      expect(legacyClient.getDocVersion).toHaveBeenCalledWith(11);
     });
   });
 
@@ -380,43 +465,144 @@ describe('docTools', () => {
         ).rejects.toThrow(/Cannot create/);
 
         expect(mockClient.createDoc).not.toHaveBeenCalled();
+        expect(mockClient.createYmdDoc).not.toHaveBeenCalled();
       }
     );
 
-    it('should create doc with title and body', async () => {
-      (mockClient.createDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
-        id: 2,
+    it('should create markdown doc through YMD API by default with numeric repo_id', async () => {
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 2,
+        book_id: 1,
         slug: 'new-doc',
         title: 'New Doc',
-        body: 'Content',
-        format: 'markdown',
+        url: '/user/repo/new-doc',
+        public: 1,
         created_at: '2024-01-01',
         updated_at: '2024-01-01',
-        word_count: 1,
       });
+      (mockClient.updateToc as ReturnType<typeof vi.fn>).mockResolvedValue([]);
       const result = await docTools.yuque_create_doc.handler(mockClient, {
         repo_id: 1,
         title: 'New Doc',
         body: 'Content',
       } as never);
       const parsed = JSON.parse(result.content[0].text);
-      expect(parsed).toHaveProperty('title', 'New Doc');
-      expect(mockClient.createDoc).toHaveBeenCalledWith(
-        1,
-        expect.objectContaining({ title: 'New Doc', body: 'Content' })
-      );
+      expect(parsed).toMatchObject({ id: 2, title: 'New Doc', format: 'markdown', public: true });
+      expect(mockClient.createYmdDoc).toHaveBeenCalledWith({
+        book_id: 1,
+        title: 'New Doc',
+        slug: undefined,
+        public: undefined,
+        yfm: 'Content',
+      });
+      expect(mockClient.createDoc).not.toHaveBeenCalled();
+      expect(mockClient.updateToc).toHaveBeenCalledWith(1, expect.stringContaining('"doc_id":2'));
     });
 
-    it('should auto-append created doc to TOC', async () => {
+    it('should pass namespace to createYmdDoc when repo_id is a namespace string', async () => {
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 5,
+        book_id: 10,
+        slug: 'ns-doc',
+        title: 'NS Doc',
+        url: '/user/repo/ns-doc',
+        public: 0,
+        created_at: '2024-01-01',
+        updated_at: '2024-01-01',
+      });
+      (mockClient.updateToc as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+      await docTools.yuque_create_doc.handler(mockClient, {
+        repo_id: 'user/repo',
+        title: 'NS Doc',
+        body: '# Hello',
+      } as never);
+      expect(mockClient.createYmdDoc).toHaveBeenCalledWith({
+        namespace: 'user/repo',
+        title: 'NS Doc',
+        slug: undefined,
+        public: undefined,
+        yfm: '# Hello',
+      });
+    });
+
+    it('should fall back once to legacy createDoc when POST /yfm/docs returns 404', async () => {
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new YuqueError('Not Found', 404)
+      );
       (mockClient.createDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
-        id: 2,
-        slug: 'new-doc',
-        title: 'New Doc',
+        id: 8,
+        slug: 'fallback-doc',
+        title: 'Fallback Doc',
         body: 'Content',
         format: 'markdown',
         created_at: '2024-01-01',
         updated_at: '2024-01-01',
         word_count: 1,
+      });
+      (mockClient.updateToc as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      const result = await docTools.yuque_create_doc.handler(mockClient, {
+        repo_id: 1,
+        title: 'Fallback Doc',
+        body: 'Content',
+      } as never);
+
+      expect(JSON.parse(result.content[0].text)).toMatchObject({ id: 8, title: 'Fallback Doc' });
+      expect(mockClient.createDoc).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ title: 'Fallback Doc', body: 'Content' })
+      );
+      expect(mockClient.updateToc).toHaveBeenCalledWith(1, expect.stringContaining('"doc_id":8'));
+    });
+
+    it('should not swallow YMD 422 errors on createDoc', async () => {
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+        new YuqueError('YMD syntax invalid', 422)
+      );
+
+      await expect(
+        docTools.yuque_create_doc.handler(mockClient, {
+          repo_id: 1,
+          title: 'Bad YMD',
+          body: 'bad',
+        } as never)
+      ).rejects.toThrow(/YMD syntax invalid/);
+      expect(mockClient.createDoc).not.toHaveBeenCalled();
+    });
+
+    it('should use legacy createDoc when format is lake or mdEngine is legacy', async () => {
+      (legacyClient.createDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: 9,
+        slug: 'legacy-doc',
+        title: 'Legacy Doc',
+        body: 'Content',
+        format: 'markdown',
+        created_at: '2024-01-01',
+        updated_at: '2024-01-01',
+        word_count: 1,
+      });
+      (legacyClient.updateToc as ReturnType<typeof vi.fn>).mockResolvedValue([]);
+
+      await docTools.yuque_create_doc.handler(legacyClient, {
+        repo_id: 1,
+        title: 'Legacy Doc',
+        body: 'Content',
+      } as never);
+
+      expect(legacyClient.createDoc).toHaveBeenCalledTimes(1);
+      expect(legacyClient.createYmdDoc).not.toHaveBeenCalled();
+    });
+
+    it('should auto-append created doc to TOC', async () => {
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 2,
+        book_id: 1,
+        slug: 'new-doc',
+        title: 'New Doc',
+        url: '/user/repo/new-doc',
+        public: 0,
+        created_at: '2024-01-01',
+        updated_at: '2024-01-01',
       });
       (mockClient.updateToc as ReturnType<typeof vi.fn>).mockResolvedValue([]);
       const result = await docTools.yuque_create_doc.handler(mockClient, {
@@ -429,15 +615,15 @@ describe('docTools', () => {
     });
 
     it('should return warning when TOC append fails', async () => {
-      (mockClient.createDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
-        id: 3,
+      (mockClient.createYmdDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 3,
+        book_id: 1,
         slug: 'doc3',
         title: 'Doc 3',
-        body: '',
-        format: 'markdown',
+        url: '/user/repo/doc3',
+        public: 0,
         created_at: '2024-01-01',
         updated_at: '2024-01-01',
-        word_count: 0,
       });
       (mockClient.updateToc as ReturnType<typeof vi.fn>).mockRejectedValue(new Error('TOC error'));
       const result = await docTools.yuque_create_doc.handler(mockClient, {
@@ -446,6 +632,137 @@ describe('docTools', () => {
       } as never);
       expect(result.content).toHaveLength(2); // doc + warning
       expect(result.content[1].text).toContain('failed to auto-append to TOC');
+    });
+  });
+
+  describe('section tools', () => {
+    it('should read document outline via YMD API', async () => {
+      (mockClient.getYmdDocOutline as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 1,
+        title: 'Doc 1',
+        url: '/user/repo/doc1',
+        updated_at: '2024-01-03',
+        sections: [{ ref: 'section:abc', title: 'Overview', level: 2 }],
+      });
+
+      const result = await docTools.yuque_get_doc_outline.handler(mockClient, {
+        doc_id: 1,
+      } as never);
+
+      expect(JSON.parse(result.content[0].text)).toMatchObject({
+        id: 1,
+        sections: [{ ref: 'section:abc', title: 'Overview', level: 2 }],
+      });
+      expect(mockClient.getYmdDocOutline).toHaveBeenCalledWith(1);
+    });
+
+    it('should read a single section and normalize HTML images', async () => {
+      (mockClient.getYmdDocSection as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 1,
+        title: 'Doc 1',
+        url: '/user/repo/doc1',
+        updated_at: '2024-01-03',
+        section: {
+          ref: 'section:abc',
+          title: 'Overview',
+          level: 2,
+          body: 'Text <img src="https://cdn.nlark.com/sec.png" />',
+          content_hash: 'sha256-hash',
+        },
+      });
+
+      const result = await docTools.yuque_get_doc_section.handler(mockClient, {
+        doc_id: 1,
+        ref: 'section:abc',
+      } as never);
+
+      expect(JSON.parse(result.content[0].text)).toMatchObject({
+        id: 1,
+        section: {
+          ref: 'section:abc',
+          body: 'Text ![](https://cdn.nlark.com/sec.png)',
+          content_hash: 'sha256-hash',
+        },
+      });
+      expect(mockClient.getYmdDocSection).toHaveBeenCalledWith(1, 'section:abc');
+    });
+
+    it('should update a single section with expected_content_hash', async () => {
+      (mockClient.updateYmdDocSection as ReturnType<typeof vi.fn>).mockResolvedValue({
+        doc_id: 1,
+        title: 'Doc 1',
+        url: '/user/repo/doc1',
+        updated_at: '2024-01-04',
+        section: {
+          ref: 'section:abc',
+          title: 'Overview',
+          level: 2,
+          body: '- updated',
+          content_hash: 'sha256-next',
+        },
+      });
+
+      const result = await docTools.yuque_update_doc_section.handler(mockClient, {
+        doc_id: 1,
+        ref: 'section:abc',
+        body: '- updated',
+        expected_content_hash: 'sha256-hash',
+      } as never);
+
+      expect(JSON.parse(result.content[0].text)).toMatchObject({
+        id: 1,
+        section: { ref: 'section:abc', body: '- updated', content_hash: 'sha256-next' },
+      });
+      expect(mockClient.updateYmdDocSection).toHaveBeenCalledWith(1, 'section:abc', {
+        body: '- updated',
+        expected_content_hash: 'sha256-hash',
+      });
+    });
+  });
+
+  describe('legacy mdEngine escape hatch on get/update', () => {
+    it('should route yuque_get_doc and yuque_update_doc through legacy API when mdEngine is legacy', async () => {
+      (legacyClient.getDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: 1,
+        slug: 'doc1',
+        title: 'Doc 1',
+        body: '# Legacy Read',
+        format: 'markdown',
+        created_at: '2024-01-01',
+        updated_at: '2024-01-02',
+        word_count: 2,
+      });
+      (legacyClient.updateDoc as ReturnType<typeof vi.fn>).mockResolvedValue({
+        id: 1,
+        slug: 'doc1',
+        title: 'Doc 1',
+        body: '# Legacy Write',
+        format: 'markdown',
+        created_at: '2024-01-01',
+        updated_at: '2024-01-03',
+        word_count: 2,
+      });
+
+      await docTools.yuque_get_doc.handler(legacyClient, {
+        repo_id: 1,
+        doc_id: 1,
+        include_lake: false,
+      } as never);
+      await docTools.yuque_update_doc.handler(legacyClient, {
+        repo_id: 1,
+        doc_id: 1,
+        title: 'Doc 1',
+        body: '# Legacy Write',
+      } as never);
+
+      expect(legacyClient.getDoc).toHaveBeenCalledWith(1, 1);
+      expect(legacyClient.getYmdDoc).not.toHaveBeenCalled();
+      expect(legacyClient.updateDoc).toHaveBeenCalledWith(
+        1,
+        1,
+        expect.objectContaining({ title: 'Doc 1', body: '# Legacy Write' })
+      );
+      expect(legacyClient.updateYmdDoc).not.toHaveBeenCalled();
     });
   });
 

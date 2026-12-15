@@ -4,6 +4,7 @@ import { CallToolRequestSchema, ListToolsRequestSchema } from '@modelcontextprot
 import { createRequire } from 'node:module';
 import { zodToJsonSchema } from 'zod-to-json-schema';
 import { YuqueClient } from './services/yuque-client.js';
+import type { YuqueMdEngine } from './config.js';
 import { userTools } from './tools/user.js';
 import { bookTools } from './tools/book.js';
 import { docTools } from './tools/doc.js';
@@ -18,8 +19,12 @@ const packageJson = require('../package.json');
 
 export const MCP_SERVER_VERSION = packageJson.version;
 
-export function createServer(token: string, baseURL?: string) {
-  const client = new YuqueClient(token, baseURL);
+export function createServer(
+  token: string,
+  baseURL?: string,
+  options?: { mdEngine?: YuqueMdEngine }
+) {
+  const client = new YuqueClient(token, baseURL, options);
   const server = new Server(
     {
       name: 'yuque-mcp',
@@ -76,8 +81,12 @@ export function createServer(token: string, baseURL?: string) {
   return server;
 }
 
-export async function runStdioServer(token: string, baseURL?: string) {
-  const server = createServer(token, baseURL);
+export async function runStdioServer(
+  token: string,
+  baseURL?: string,
+  options?: { mdEngine?: YuqueMdEngine }
+) {
+  const server = createServer(token, baseURL, options);
   const transport = new StdioServerTransport();
   await server.connect(transport);
   console.error('Yuque MCP Server running on stdio');

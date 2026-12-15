@@ -253,6 +253,9 @@ const openApiBackedToolContracts: ToolOpenApiContract[] = [
 ];
 
 const extensionToolNames = [
+  'yuque_get_doc_outline',
+  'yuque_get_doc_section',
+  'yuque_update_doc_section',
   'yuque_list_notes',
   'yuque_get_note',
   'yuque_create_note',

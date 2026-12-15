@@ -93,7 +93,7 @@ npx yuque-mcp install --token=YOUR_TOKEN --client=cursor --host=https://your-spa
 
 </details>
 
-## 工具列表（21 个）
+## 工具列表（24 个）
 
 每次调用只走一条语雀 API 链路。
 
@@ -109,6 +109,9 @@ npx yuque-mcp install --token=YOUR_TOKEN --client=cursor --host=https://your-spa
 |            | `yuque_get_doc`         | 读取完整内容——默认 markdown，可选 `lake` / `html` |
 |            | `yuque_create_doc`      | 在知识库中创建文档                            |
 |            | `yuque_update_doc`      | 更新文档正文或元数据                          |
+|            | `yuque_get_doc_outline` | 获取文档标题章节大纲与章节引用                |
+|            | `yuque_get_doc_section` | 读取单个章节正文及并发校验哈希                |
+|            | `yuque_update_doc_section` | 按章节引用与哈希乐观锁替换单个章节正文     |
 |            | `yuque_list_doc_versions` | 列出文档已发布的版本                        |
 |            | `yuque_get_doc_version` | 读取某个版本的正文和 diff                     |
 | **目录**   | `yuque_get_toc`         | 读取知识库目录                                |

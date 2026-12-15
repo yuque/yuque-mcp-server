@@ -124,7 +124,8 @@ describe('CLI entry', () => {
 
     expect(cliMocks.runStdioServer).toHaveBeenCalledWith(
       'arg-token',
-      'https://yuque.internal/api/v2'
+      'https://yuque.internal/api/v2',
+      { mdEngine: 'ymd' }
     );
   });
 

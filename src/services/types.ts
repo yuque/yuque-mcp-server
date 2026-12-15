@@ -84,6 +84,64 @@ export interface YuqueYmdDocWriteResult {
   updated_at: string;
 }
 
+export interface CreateYmdDocData {
+  book_id?: number;
+  namespace?: string;
+  slug?: string;
+  title?: string;
+  public?: number;
+  yfm?: string;
+}
+
+export interface YuqueYmdDocCreateResult extends YuqueYmdDocWriteResult {
+  book_id: number;
+  slug: string;
+  public: number;
+  created_at: string;
+}
+
+export interface YuqueYmdSectionSummary {
+  ref: string;
+  title: string;
+  level: number;
+  heading_id?: string;
+}
+
+export interface YuqueYmdSectionOutline {
+  doc_id: number;
+  title: string;
+  url: string;
+  updated_at: string;
+  sections: YuqueYmdSectionSummary[];
+}
+
+export interface YuqueYmdSectionDetail {
+  ref: string;
+  title: string;
+  level: number;
+  body: string;
+  content_hash: string;
+  heading_id?: string;
+}
+
+export interface YuqueYmdSectionResult {
+  doc_id: number;
+  title: string;
+  url: string;
+  updated_at: string;
+  section: YuqueYmdSectionDetail;
+}
+
+export interface UpdateYmdDocSectionData {
+  body: string;
+  expected_content_hash: string;
+}
+
+export interface GetDocVersionOptions {
+  format?: 'markdown' | 'ymd';
+  sync?: boolean;
+}
+
 export type YuqueResourceType = 'board';
 export type YuqueBoardType = 'mindmap' | 'flowchart' | 'architecturediagram';
 export type YuqueBoardJsonScalar = string | number | boolean | null;

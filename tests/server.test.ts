@@ -64,9 +64,12 @@ describe('createServer', () => {
 
     const result = await listToolsHandler?.({ method: 'tools/list', params: {} }, {});
 
-    expect(result?.tools).toHaveLength(21);
+    expect(result?.tools).toHaveLength(24);
     expect(result?.tools.map((tool) => tool.name)).toEqual(
       expect.arrayContaining([
+        'yuque_get_doc_outline',
+        'yuque_get_doc_section',
+        'yuque_update_doc_section',
         'yuque_get_resource',
         'yuque_create_resource',
         'yuque_update_resource',

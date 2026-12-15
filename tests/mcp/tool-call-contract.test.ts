@@ -235,15 +235,27 @@ const toolCases: ToolCase[] = [
     name: 'yuque_create_doc',
     args: { repo_id: 1, title: 'New Doc', body: '# New Doc', format: 'markdown' },
     setup: (http) => {
-      http.post.mockReturnValue(apiResponse(sampleDoc({ id: 3, title: 'New Doc' })));
+      http.post.mockReturnValue(
+        apiResponse({
+          doc_id: 3,
+          book_id: 1,
+          slug: 'new-doc',
+          title: 'New Doc',
+          url: '/user/book/new-doc',
+          public: 1,
+          created_at: '2024-01-02',
+          updated_at: '2024-01-02',
+        })
+      );
       http.put.mockReturnValue(apiResponse([]));
     },
     assert: (http, result) => {
-      expect(parseJson(result)).toMatchObject({ id: 3, title: 'New Doc' });
-      expect(http.post).toHaveBeenCalledWith(
-        '/repos/1/docs',
-        expect.objectContaining({ title: 'New Doc', body: '# New Doc', format: 'markdown' })
-      );
+      expect(parseJson(result)).toMatchObject({ id: 3, title: 'New Doc', format: 'markdown' });
+      expect(http.post).toHaveBeenCalledWith('/yfm/docs', {
+        book_id: 1,
+        title: 'New Doc',
+        yfm: '# New Doc',
+      });
       expect(http.put).toHaveBeenCalledWith('/repos/1/toc', expect.stringContaining('"doc_id":3'));
     },
   },
@@ -342,6 +354,92 @@ const toolCases: ToolCase[] = [
     },
   },
   {
+    name: 'yuque_get_doc_outline',
+    args: { doc_id: 2 },
+    setup: (http) => {
+      http.get.mockReturnValue(
+        apiResponse({
+          doc_id: 2,
+          title: 'Doc',
+          url: '/user/book/doc',
+          updated_at: '2024-03-01',
+          sections: [{ ref: 'section:abc', title: 'Intro', level: 2 }],
+        })
+      );
+    },
+    assert: (http, result) => {
+      expect(parseJson(result)).toMatchObject({
+        id: 2,
+        sections: [{ ref: 'section:abc', title: 'Intro', level: 2 }],
+      });
+      expect(http.get).toHaveBeenCalledWith('/yfm/docs/2/outline');
+    },
+  },
+  {
+    name: 'yuque_get_doc_section',
+    args: { doc_id: 2, ref: 'section:abc' },
+    setup: (http) => {
+      http.get.mockReturnValue(
+        apiResponse({
+          doc_id: 2,
+          title: 'Doc',
+          url: '/user/book/doc',
+          updated_at: '2024-03-01',
+          section: {
+            ref: 'section:abc',
+            title: 'Intro',
+            level: 2,
+            body: 'Hello section',
+            content_hash: 'hash123',
+          },
+        })
+      );
+    },
+    assert: (http, result) => {
+      expect(parseJson(result)).toMatchObject({
+        id: 2,
+        section: { ref: 'section:abc', body: 'Hello section', content_hash: 'hash123' },
+      });
+      expect(http.get).toHaveBeenCalledWith('/yfm/docs/2/sections/section%3Aabc');
+    },
+  },
+  {
+    name: 'yuque_update_doc_section',
+    args: {
+      doc_id: 2,
+      ref: 'section:abc',
+      body: '- updated item',
+      expected_content_hash: 'hash123',
+    },
+    setup: (http) => {
+      http.put.mockReturnValue(
+        apiResponse({
+          doc_id: 2,
+          title: 'Doc',
+          url: '/user/book/doc',
+          updated_at: '2024-03-02',
+          section: {
+            ref: 'section:abc',
+            title: 'Intro',
+            level: 2,
+            body: '- updated item',
+            content_hash: 'hash456',
+          },
+        })
+      );
+    },
+    assert: (http, result) => {
+      expect(parseJson(result)).toMatchObject({
+        id: 2,
+        section: { ref: 'section:abc', content_hash: 'hash456' },
+      });
+      expect(http.put).toHaveBeenCalledWith('/yfm/docs/2/sections/section%3Aabc', {
+        body: '- updated item',
+        expected_content_hash: 'hash123',
+      });
+    },
+  },
+  {
     name: 'yuque_list_doc_versions',
     args: { doc_id: 2 },
     setup: (http) => {
@@ -388,7 +486,7 @@ const toolCases: ToolCase[] = [
     },
     assert: (http, result) => {
       expect(parseJson(result)).toMatchObject({ id: 11, body: '# Doc', diff: '+# Doc' });
-      expect(http.get).toHaveBeenCalledWith('/doc_versions/11');
+      expect(http.get).toHaveBeenCalledWith('/doc_versions/11', { params: { format: 'ymd' } });
     },
   },
   {

@@ -22,6 +22,7 @@
 
 - Token 读取优先级：`YUQUE_TOKEN` -> `--token`。
 - Host 读取优先级：`YUQUE_HOST` -> `--host`。
+- Markdown 引擎开关读取优先级：`YUQUE_MD_ENGINE` -> `--md-engine`，支持 `ymd`（默认）和 `legacy`。设为 `legacy` 时文档读/建/更与历史版本读取回退传统 OpenAPI v2 Markdown 接口。
 - `YUQUE_HOST` / `--host` 传站点或空间地址（如 `https://your-space.yuque.com`），会自动补全 `/api/v2`；已带路径的完整 API base URL 原样使用。
 - 2.0 起移除了 `YUQUE_PERSONAL_TOKEN`、`YUQUE_BASE_URL`、`--base-url`：运行时不再读取，检测到时仅打印迁移警告（`findRemovedSettingWarnings`）；`install` 遇到 `--base-url` 直接报错。
 - 默认语雀 API base URL 由 `YuqueClient` 提供：`https://www.yuque.com/api/v2`。
@@ -57,7 +58,7 @@ HTTP 入口（`src/index.ts`）额外支持：
 请求校验使用仓库内的两份 OpenAPI 规格文件：
 
 - `scripts/yuque-openapi.json`: 语雀公开 v2 OpenAPI 文档快照。
-- `scripts/yuque-openapi-extensions.json`: 本项目使用、但尚未收录进主 OpenAPI 快照的语雀 v2 接口补充规格（小记 `/notes`、YMD `/yfm/docs`、画板 `/yfm/boards`）。
+- `scripts/yuque-openapi-extensions.json`: 本项目使用、但尚未收录进主 OpenAPI 快照的语雀 v2 接口补充规格（小记 `/notes`、YMD `/yfm/docs` 含新建与章节分段读写、历史版本 `format=ymd`、画板 `/yfm/boards`）。
 
 更新步骤：同步最新语雀 OpenAPI 文档至 `scripts/yuque-openapi.json`，同步核对 `scripts/yuque-openapi-extensions.json`（若主文档已覆盖对应接口，可移除重复条目），然后运行 `npm run check` 验证。
 
