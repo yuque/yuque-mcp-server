@@ -1,0 +1,62 @@
+README.md
+  h_f7403adfdbae37 88,104-106
+README.zh-CN.md
+  h_f7403adfdbae37 88,104-106
+docs/capability-scope.md
+  h_f7403adfdbae37 7,14,39,41-43,45,68,111
+docs/core-architecture.md
+  h_f7403adfdbae37 62,64-65,69-70
+docs/technical-stack.md
+  h_f7403adfdbae37 25,60
+scripts/yuque-openapi-extensions.json
+  h_f7403adfdbae37 117-130,140-159,179-226
+src/cli.ts
+  h_f7403adfdbae37 4-9,54,56
+src/config.ts
+  h_f7403adfdbae37 4-5,14-25
+src/index.ts
+  h_f7403adfdbae37 6-11,24,90
+src/server.ts
+  h_f7403adfdbae37 7,22-27,84-89
+src/services/types.ts
+  h_f7403adfdbae37 87-144
+src/services/yuque-client.ts
+  h_f7403adfdbae37 7-8,10-12,17,34,56-61,64,66-71,206-216,228-262,329-332,334-343
+src/tools/doc.ts
+  h_f7403adfdbae37 8,10-11,15,43-64,151,194,208,215-243,246,249,287,318-393,419,424-434,436
+src/utils/error.ts
+  h_f7403adfdbae37 23-26
+src/utils/format.ts
+  h_f7403adfdbae37 6,8-9,185-199,210-234,250-254,258
+tests/cli.test.ts
+  h_f7403adfdbae37 127-128
+tests/index.test.ts
+  h_f7403adfdbae37 222-223
+tests/mcp/openapi-contract.test.ts
+  h_f7403adfdbae37 256-258
+tests/mcp/tool-call-contract.test.ts
+  h_f7403adfdbae37 238-249,253-258,356-441,489
+tests/mcp/tool-registry-contract.test.ts
+  h_f7403adfdbae37 27-29,54-56
+tests/server.test.ts
+  h_f7403adfdbae37 67,70-72
+tests/services/yuque-client.test.ts
+  h_f7403adfdbae37 549-647
+tests/tools/doc.test.ts
+  h_f7403adfdbae37 4,7,12,15-17,23-27,354,363,366,376-451,468,472-475,478-535,542-543,546,549-550,553,555,558-577,584-606,618-620,623-624,638-768
+tests/utils/config.test.ts
+  h_f7403adfdbae37 2-7,54-65
+tests/utils/error.test.ts
+  h_f7403adfdbae37 51-52
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "870c0a7898039b8806b9d009aa0097b201113124",
+  "prompts": {},
+  "humans": {
+    "h_f7403adfdbae37": {
+      "author": "季初 <jichu@U-4WQG022M-1941.local>"
+    }
+  }
+}
