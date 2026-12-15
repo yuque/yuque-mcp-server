@@ -54,12 +54,21 @@ function toYmdBookLocator(repoId: string | number): { book_id?: number; namespac
   return { namespace: repoId };
 }
 
+function getRawApiErrorMessage(error: YuqueError): string {
+  if (error.apiMessage !== undefined) return error.apiMessage;
+  const original = error.originalError as
+    | { response?: { data?: { message?: string } } }
+    | undefined;
+  return original?.response?.data?.message ?? error.message;
+}
+
 function isUnsupportedVersionYmdFormatError(error: unknown): boolean {
   if (!(error instanceof YuqueError)) return false;
   if (error.statusCode === 400) return true;
   if (error.statusCode === 422) {
-    if (/YMD_/i.test(error.message)) return false;
-    return /validation|format|enum|invalid param/i.test(error.message);
+    const rawMessage = getRawApiErrorMessage(error);
+    if (/YMD_/i.test(rawMessage)) return false;
+    return /validation|format|enum|invalid param/i.test(rawMessage);
   }
   return false;
 }

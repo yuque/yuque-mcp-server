@@ -2,7 +2,8 @@ export class YuqueError extends Error {
   constructor(
     message: string,
     public statusCode?: number,
-    public originalError?: unknown
+    public originalError?: unknown,
+    public apiMessage?: string
   ) {
     super(message);
     this.name = 'YuqueError';
@@ -47,7 +48,7 @@ export function handleYuqueError(error: unknown): never {
       const apiMessage = err.response.data?.message || err.message || 'Unknown Yuque API error';
       const hint = status ? statusHint(status) : '';
       const message = hint ? `${apiMessage} (${hint})` : apiMessage;
-      throw new YuqueError(message, status, error);
+      throw new YuqueError(message, status, error, apiMessage);
     }
 
     if (err.message) {

@@ -22,7 +22,11 @@ export function resolveYuqueMdEngine(
   argv: string[] = process.argv,
   env: NodeJS.ProcessEnv = process.env
 ): YuqueMdEngine {
-  const raw = (env.YUQUE_MD_ENGINE ?? readArg(argv, 'md-engine'))?.trim().toLowerCase();
+  const raw = (
+    env.YUQUE_MD_ENGINE?.trim() ||
+    readArg(argv, 'md-engine')?.trim() ||
+    ''
+  ).toLowerCase();
   if (!raw || raw === 'ymd') return 'ymd';
   if (raw === 'legacy') return 'legacy';
   throw new Error(

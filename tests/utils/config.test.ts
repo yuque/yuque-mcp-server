@@ -74,6 +74,9 @@ describe('Yuque runtime config', () => {
       resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=ymd'], { YUQUE_MD_ENGINE: 'legacy' })
     ).toBe('legacy');
     expect(resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=LEGACY'], {})).toBe('legacy');
+    expect(
+      resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=legacy'], { YUQUE_MD_ENGINE: '   ' })
+    ).toBe('legacy');
     expect(resolveYuqueMdEngine(['node', 'cli.js'], { YUQUE_MD_ENGINE: ' YMD ' })).toBe('ymd');
     expect(() => resolveYuqueMdEngine(['node', 'cli.js'], { YUQUE_MD_ENGINE: 'invalid' })).toThrow(
       /Invalid YUQUE_MD_ENGINE/

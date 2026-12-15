@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { docTools } from '../../src/tools/doc.js';
 import type { YuqueClient } from '../../src/services/yuque-client.js';
-import { YuqueError } from '../../src/utils/error.js';
+import { YuqueError, handleYuqueError } from '../../src/utils/error.js';
 
 const mockClient = {
   mdEngine: 'ymd',
@@ -424,6 +424,27 @@ describe('docTools', () => {
       await expect(
         docTools.yuque_get_doc_version.handler(mockClient, { version_id: 11 } as never)
       ).rejects.toThrow(/YMD_UNSUPPORTED_LAKE_CONTENT/);
+      expect(mockClient.getDocVersion).toHaveBeenCalledTimes(1);
+    });
+
+    it('should not fall back on non-enum 422 errors wrapped by handleYuqueError (hint contains "format")', async () => {
+      let wrappedError: unknown;
+      try {
+        handleYuqueError({
+          response: {
+            status: 422,
+            data: { message: 'Unsupported node in document' },
+          },
+        });
+      } catch (err) {
+        wrappedError = err;
+      }
+
+      (mockClient.getDocVersion as ReturnType<typeof vi.fn>).mockRejectedValueOnce(wrappedError);
+
+      await expect(
+        docTools.yuque_get_doc_version.handler(mockClient, { version_id: 11 } as never)
+      ).rejects.toThrow(/Unsupported node in document/);
       expect(mockClient.getDocVersion).toHaveBeenCalledTimes(1);
     });
 
