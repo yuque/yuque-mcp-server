@@ -1,0 +1,24 @@
+src/services/types.ts
+  h_f7403adfdbae37 214-244,246,250-258
+src/services/yuque-client.ts
+  h_f7403adfdbae37 15,101-113
+src/utils/format.ts
+  h_f7403adfdbae37 11,270-282,285,287-306
+tests/mcp/tool-call-contract.test.ts
+  h_f7403adfdbae37 153-168,171-174
+tests/services/yuque-client.test.ts
+  h_f7403adfdbae37 102-148
+tests/utils/format.test.ts
+  h_f7403adfdbae37 11,495-591
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "25c7f753f6896f482e789487d3cdfad2098331c6",
+  "prompts": {},
+  "humans": {
+    "h_f7403adfdbae37": {
+      "author": "季初 <jichu@U-4WQG022M-1941.local>"
+    }
+  }
+}
