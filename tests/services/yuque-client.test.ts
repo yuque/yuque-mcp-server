@@ -546,6 +546,105 @@ describe('YuqueClient', () => {
     });
   });
 
+  describe('YMD create, sections & version format APIs', () => {
+    it('should create YMD doc without forwarding undefined fields', async () => {
+      const mockResult = {
+        doc_id: 42,
+        book_id: 1,
+        slug: 'new-doc',
+        title: 'New Doc',
+        url: '/user/repo/new-doc',
+        public: 0,
+        created_at: '2024-01-01',
+        updated_at: '2024-01-01',
+      };
+      const mockClient = client['client'] as { post: ReturnType<typeof vi.fn> };
+      mockClient.post.mockResolvedValue({ data: { data: mockResult } });
+
+      const result = await client.createYmdDoc({
+        book_id: 1,
+        title: 'New Doc',
+        slug: undefined,
+        yfm: '# Hello',
+      });
+      expect(result).toEqual(mockResult);
+      expect(mockClient.post).toHaveBeenCalledWith('/yfm/docs', {
+        book_id: 1,
+        title: 'New Doc',
+        yfm: '# Hello',
+      });
+    });
+
+    it('should get YMD doc outline', async () => {
+      const mockOutline = {
+        doc_id: 42,
+        title: 'Doc',
+        url: '/user/repo/doc',
+        updated_at: '2024-01-01',
+        sections: [{ ref: 'section:abc', title: 'Intro', level: 2 }],
+      };
+      const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
+      mockClient.get.mockResolvedValue({ data: { data: mockOutline } });
+
+      const result = await client.getYmdDocOutline(42);
+      expect(result).toEqual(mockOutline);
+      expect(mockClient.get).toHaveBeenCalledWith('/yfm/docs/42/outline');
+    });
+
+    it('should get and update YMD doc section with URL-encoded ref', async () => {
+      const mockSection = {
+        doc_id: 42,
+        title: 'Doc',
+        url: '/user/repo/doc',
+        updated_at: '2024-01-02',
+        section: {
+          ref: 'section:abc',
+          title: 'Intro',
+          level: 2,
+          body: 'Body',
+          content_hash: 'hash1',
+        },
+      };
+      const mockClient = client['client'] as {
+        get: ReturnType<typeof vi.fn>;
+        put: ReturnType<typeof vi.fn>;
+      };
+      mockClient.get.mockResolvedValue({ data: { data: mockSection } });
+      mockClient.put.mockResolvedValue({ data: { data: mockSection } });
+
+      expect(await client.getYmdDocSection(42, 'section:abc')).toEqual(mockSection);
+      expect(mockClient.get).toHaveBeenCalledWith('/yfm/docs/42/sections/section%3Aabc');
+
+      expect(
+        await client.updateYmdDocSection(42, 'section:abc', {
+          body: '- item',
+          expected_content_hash: 'hash1',
+        })
+      ).toEqual(mockSection);
+      expect(mockClient.put).toHaveBeenCalledWith('/yfm/docs/42/sections/section%3Aabc', {
+        body: '- item',
+        expected_content_hash: 'hash1',
+      });
+    });
+
+    it('should pass format=ymd query param to getDocVersion when requested', async () => {
+      const mockVersion = { id: 11, doc_id: 42, body_md: '# YMD' };
+      const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
+      mockClient.get.mockResolvedValue({ data: { data: mockVersion } });
+
+      expect(await client.getDocVersion(11, { format: 'ymd' })).toEqual(mockVersion);
+      expect(mockClient.get).toHaveBeenCalledWith('/doc_versions/11', {
+        params: { format: 'ymd' },
+      });
+    });
+
+    it('should default mdEngine to ymd and accept legacy option', () => {
+      expect(client.mdEngine).toBe('ymd');
+      const legacy = new YuqueClient('token', undefined, { mdEngine: 'legacy' });
+      expect(legacy.mdEngine).toBe('legacy');
+    });
+  });
+
   describe('error handling', () => {
     it('should normalize rejected API errors', async () => {
       const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };

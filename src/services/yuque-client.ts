@@ -4,11 +4,17 @@ import type {
   YuqueRepo,
   YuqueDoc,
   YuqueYmdDoc,
+  CreateYmdDocData,
+  YuqueYmdDocCreateResult,
   YuqueYmdDocWriteResult,
+  YuqueYmdSectionOutline,
+  YuqueYmdSectionResult,
+  UpdateYmdDocSectionData,
   YuqueTocItem,
   YuqueSearchResult,
   YuqueDocVersion,
   YuqueDocVersionDetail,
+  GetDocVersionOptions,
   YuqueApiResponse,
   CreateRepoData,
   UpdateRepoData,
@@ -25,6 +31,7 @@ import type {
   YuqueResourceUpdateData,
 } from './types.js';
 import { handleYuqueError } from '../utils/error.js';
+import type { YuqueMdEngine } from '../config.js';
 
 /**
  * Wraps an async operation with standardized Yuque error handling.
@@ -46,10 +53,22 @@ function toResourcePayload<T extends { resource_type: string }>(data: T): Record
   );
 }
 
+function stripUndefined(data: object): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(data as Record<string, unknown>).filter(([, value]) => value !== undefined)
+  );
+}
+
 export class YuqueClient {
   private client: AxiosInstance;
+  public readonly mdEngine: YuqueMdEngine;
 
-  constructor(token: string, baseURL = 'https://www.yuque.com/api/v2') {
+  constructor(
+    token: string,
+    baseURL = 'https://www.yuque.com/api/v2',
+    options?: { mdEngine?: YuqueMdEngine }
+  ) {
+    this.mdEngine = options?.mdEngine ?? 'ymd';
     this.client = axios.create({
       baseURL,
       timeout: 30000,
@@ -184,6 +203,17 @@ export class YuqueClient {
     });
   }
 
+  /** Create a new document in a repo through the YMD/YFM-compatible API. */
+  async createYmdDoc(data: CreateYmdDocData): Promise<YuqueYmdDocCreateResult> {
+    return withErrorHandling(async () => {
+      const r = await this.client.post<YuqueApiResponse<YuqueYmdDocCreateResult>>(
+        '/yfm/docs',
+        stripUndefined(data)
+      );
+      return r.data.data;
+    });
+  }
+
   /** Update a document body through the YMD/YFM-compatible writer. */
   async updateYmdDoc(docId: number, ymd: string): Promise<YuqueYmdDocWriteResult> {
     return withErrorHandling(async () => {
@@ -191,6 +221,41 @@ export class YuqueClient {
         doc_id: docId,
         yfm: ymd,
       });
+      return r.data.data;
+    });
+  }
+
+  /** Get the heading section outline of a document through the YMD/YFM API. */
+  async getYmdDocOutline(docId: number): Promise<YuqueYmdSectionOutline> {
+    return withErrorHandling(async () => {
+      const r = await this.client.get<YuqueApiResponse<YuqueYmdSectionOutline>>(
+        `/yfm/docs/${docId}/outline`
+      );
+      return r.data.data;
+    });
+  }
+
+  /** Get a single heading section and its content_hash through the YMD/YFM API. */
+  async getYmdDocSection(docId: number, ref: string): Promise<YuqueYmdSectionResult> {
+    return withErrorHandling(async () => {
+      const r = await this.client.get<YuqueApiResponse<YuqueYmdSectionResult>>(
+        `/yfm/docs/${docId}/sections/${encodeURIComponent(ref)}`
+      );
+      return r.data.data;
+    });
+  }
+
+  /** Replace a single heading section body with optimistic concurrency control. */
+  async updateYmdDocSection(
+    docId: number,
+    ref: string,
+    data: UpdateYmdDocSectionData
+  ): Promise<YuqueYmdSectionResult> {
+    return withErrorHandling(async () => {
+      const r = await this.client.put<YuqueApiResponse<YuqueYmdSectionResult>>(
+        `/yfm/docs/${docId}/sections/${encodeURIComponent(ref)}`,
+        data
+      );
       return r.data.data;
     });
   }
@@ -261,11 +326,21 @@ export class YuqueClient {
   }
 
   /** Get one document version with its body and diff. */
-  async getDocVersion(versionId: number): Promise<YuqueDocVersionDetail> {
+  async getDocVersion(
+    versionId: number,
+    options?: GetDocVersionOptions
+  ): Promise<YuqueDocVersionDetail> {
     return withErrorHandling(async () => {
-      const r = await this.client.get<YuqueApiResponse<YuqueDocVersionDetail>>(
-        `/doc_versions/${versionId}`
-      );
+      const params = options ? stripUndefined(options) : {};
+      const r =
+        Object.keys(params).length > 0
+          ? await this.client.get<YuqueApiResponse<YuqueDocVersionDetail>>(
+              `/doc_versions/${versionId}`,
+              { params }
+            )
+          : await this.client.get<YuqueApiResponse<YuqueDocVersionDetail>>(
+              `/doc_versions/${versionId}`
+            );
       return r.data.data;
     });
   }

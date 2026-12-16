@@ -7,6 +7,7 @@ import {
   MISSING_TOKEN_MESSAGE,
   findRemovedSettingWarnings,
   resolveYuqueBaseURL,
+  resolveYuqueMdEngine,
   resolveYuqueToken,
 } from './config.js';
 
@@ -23,6 +24,7 @@ if (!resolvedToken) {
 const token: string = resolvedToken;
 
 const baseURL = resolveYuqueBaseURL();
+const mdEngine = resolveYuqueMdEngine();
 const port = Number(process.env.PORT) || 3000;
 // Bind to loopback by default; set HOST explicitly to expose the server on other interfaces.
 const host = process.env.HOST || '127.0.0.1';
@@ -88,7 +90,7 @@ async function handleHttpRequest(req: IncomingMessage, res: ServerResponse) {
     }
   };
 
-  const mcpServer = createMCPServer(token, baseURL);
+  const mcpServer = createMCPServer(token, baseURL, { mdEngine });
   await mcpServer.connect(transport);
   await transport.handleRequest(req, res, body);
 }

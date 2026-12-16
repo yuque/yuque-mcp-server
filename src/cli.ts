@@ -5,6 +5,7 @@ import {
   MISSING_TOKEN_MESSAGE,
   findRemovedSettingWarnings,
   resolveYuqueBaseURL,
+  resolveYuqueMdEngine,
   resolveYuqueToken,
 } from './config.js';
 import { runStdioServer } from './server.js';
@@ -53,8 +54,9 @@ if (handleCliSubcommands(process.argv)) {
   }
 
   const baseURL = resolveYuqueBaseURL();
+  const mdEngine = resolveYuqueMdEngine();
 
-  runStdioServer(token, baseURL).catch((error) => {
+  runStdioServer(token, baseURL, { mdEngine }).catch((error) => {
     console.error('Fatal error:', error);
     process.exit(1);
   });

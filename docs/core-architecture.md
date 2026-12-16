@@ -59,14 +59,15 @@ MCP client
 
 ## Document Content Path
 
-文档内容有两条路径，按 format 二选一路由，单次工具调用只走其中一条：
+文档内容有两条路径，按 `format` 与 `YUQUE_MD_ENGINE`（默认 `ymd`）路由：
 
-- `markdown` 或未显式指定 format 时，读写只走 YMD/YFM-compatible API：`/yfm/docs`。
-- `lake` / `html`（以及 `include_lake: true` 的读取）时，只走 legacy document API：`/repos/{repo}/docs/{doc}`。
+- `markdown` 或未显式指定 format 且 MD 引擎为 `ymd` 时，读、建、更走 YMD/YFM-compatible API（`GET/POST/PUT /yfm/docs`），历史版本走 `GET /doc_versions/{id}?format=ymd`，章节分段读写走 `/yfm/docs/{doc_id}/outline` 与 `/yfm/docs/{doc_id}/sections/{ref}`。
+- `lake` / `html`（以及 `include_lake: true` 的读取）或 `YUQUE_MD_ENGINE=legacy` 时，走 legacy document API（`/repos/{repo}/docs/{doc}` 与不带 `format` 的 `/doc_versions/{id}`）。
 
 补充约束：
 
-- YMD API 只接受数字 doc ID，传 slug 时会先经 legacy API 解析出 ID。
+- YMD 读取/更新只接受数字 doc ID，传 slug 时会先经 legacy API 解析出 ID；YMD 新建支持直接传 `book_id` 或 `namespace`。
+- 对旧版私有化部署：YMD 新建遇 `404`、历史版本 `format=ymd` 遇 `400/422` 枚举校验错误时自动降级一次 legacy；普通文档 YMD 节点转换 `422` 不静默吞错。
 - markdown body 更新不与 title/slug/public 元数据混在同一次调用；混合传参会显式报错，引导分两次调用，避免跨两条链路的部分更新。
 
 这个设计把用户常用的 Markdown 体验放在 YMD/YFM flow 上，同时保留 Lake/HTML 的兼容路径。

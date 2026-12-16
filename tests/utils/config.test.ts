@@ -3,6 +3,7 @@ import {
   findRemovedSettingWarnings,
   normalizeYuqueBaseURL,
   resolveYuqueBaseURL,
+  resolveYuqueMdEngine,
   resolveYuqueToken,
 } from '../../src/config.js';
 
@@ -65,5 +66,20 @@ describe('Yuque runtime config', () => {
       'Warning: YUQUE_BASE_URL is no longer supported and is ignored; use YUQUE_HOST instead.',
       'Warning: --base-url is no longer supported and is ignored; use --host instead.',
     ]);
+  });
+
+  it('should resolve MD engine with env before flag and default to ymd', () => {
+    expect(resolveYuqueMdEngine(['node', 'cli.js'], {})).toBe('ymd');
+    expect(
+      resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=ymd'], { YUQUE_MD_ENGINE: 'legacy' })
+    ).toBe('legacy');
+    expect(resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=LEGACY'], {})).toBe('legacy');
+    expect(
+      resolveYuqueMdEngine(['node', 'cli.js', '--md-engine=legacy'], { YUQUE_MD_ENGINE: '   ' })
+    ).toBe('legacy');
+    expect(resolveYuqueMdEngine(['node', 'cli.js'], { YUQUE_MD_ENGINE: ' YMD ' })).toBe('ymd');
+    expect(() => resolveYuqueMdEngine(['node', 'cli.js'], { YUQUE_MD_ENGINE: 'invalid' })).toThrow(
+      /Invalid YUQUE_MD_ENGINE/
+    );
   });
 });

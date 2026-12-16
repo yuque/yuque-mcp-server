@@ -48,6 +48,8 @@ describe('error utilities', () => {
       [400, 'Bad request'],
       [403, 'Forbidden'],
       [404, 'Not found'],
+      [409, 'Conflict'],
+      [422, 'Unprocessable entity'],
       [429, 'Rate limited'],
       [500, 'Yuque server error'],
     ])('should include status hint for HTTP %s', (status, hint) => {

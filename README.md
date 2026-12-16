@@ -93,7 +93,7 @@ Since 2.0, `YUQUE_PERSONAL_TOKEN`, `YUQUE_BASE_URL`, and `--base-url` are no lon
 
 </details>
 
-## Tools (21)
+## Tools (24)
 
 Each tool maps to exactly one Yuque API route.
 
@@ -109,6 +109,9 @@ Each tool maps to exactly one Yuque API route.
 |             | `yuque_get_doc`         | Get full content — markdown, `lake`, or `html`           |
 |             | `yuque_create_doc`      | Create a doc in a book                                   |
 |             | `yuque_update_doc`      | Update a doc's body or metadata                          |
+|             | `yuque_get_doc_outline` | Get heading section outline and refs of a doc            |
+|             | `yuque_get_doc_section` | Read a single heading section and its content hash       |
+|             | `yuque_update_doc_section` | Replace a single heading section with optimistic lock |
 |             | `yuque_list_doc_versions` | List published versions of a doc                       |
 |             | `yuque_get_doc_version` | Read a version's markdown body and diff                  |
 | **TOC**     | `yuque_get_toc`         | Get a book's table of contents                           |

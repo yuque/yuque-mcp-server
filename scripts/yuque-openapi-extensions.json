@@ -114,6 +114,20 @@
         }
       }
     },
+    "/api/v2/doc_versions/{id}": {
+      "get": {
+        "operationId": "api_v2_doc_version_show_ymd",
+        "parameters": [
+          { "name": "id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          {
+            "name": "format",
+            "in": "query",
+            "schema": { "type": "string", "enum": ["markdown", "ymd"] }
+          },
+          { "name": "sync", "in": "query", "schema": { "type": "boolean" } }
+        ]
+      }
+    },
     "/api/v2/yfm/docs": {
       "get": {
         "operationId": "api_v2_yfm_doc_show",
@@ -122,6 +136,26 @@
           { "name": "url", "in": "query", "schema": { "type": "string", "maxLength": 2048 } },
           { "name": "sync", "in": "query", "schema": { "type": "boolean" } }
         ]
+      },
+      "post": {
+        "operationId": "api_v2_yfm_doc_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "book_id": { "type": "integer" },
+                  "namespace": { "type": "string", "maxLength": 512 },
+                  "slug": { "type": "string", "maxLength": 190 },
+                  "title": { "type": "string", "maxLength": 200 },
+                  "public": { "type": "integer", "enum": [0, 1, 2] },
+                  "yfm": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
       },
       "put": {
         "operationId": "api_v2_yfm_doc_update",
@@ -135,6 +169,54 @@
                   "doc_id": { "type": "integer" },
                   "url": { "type": "string", "maxLength": 2048 },
                   "yfm": { "type": "string" }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v2/yfm/docs/{doc_id}/outline": {
+      "get": {
+        "operationId": "api_v2_yfm_doc_outline",
+        "parameters": [
+          { "name": "doc_id", "in": "path", "required": true, "schema": { "type": "integer" } }
+        ]
+      }
+    },
+    "/api/v2/yfm/docs/{doc_id}/sections/{ref}": {
+      "get": {
+        "operationId": "api_v2_yfm_doc_section_show",
+        "parameters": [
+          { "name": "doc_id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 2048 }
+          }
+        ]
+      },
+      "put": {
+        "operationId": "api_v2_yfm_doc_section_update",
+        "parameters": [
+          { "name": "doc_id", "in": "path", "required": true, "schema": { "type": "integer" } },
+          {
+            "name": "ref",
+            "in": "path",
+            "required": true,
+            "schema": { "type": "string", "maxLength": 2048 }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["body", "expected_content_hash"],
+                "properties": {
+                  "body": { "type": "string" },
+                  "expected_content_hash": { "type": "string", "maxLength": 128 }
                 }
               }
             }

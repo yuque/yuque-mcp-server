@@ -5,10 +5,14 @@ import {
   formatDocSummary,
   formatDoc,
   formatYmdDoc,
+  formatYmdDocCreateResult,
   formatYmdDocWriteResult,
+  formatYmdSectionOutline,
+  formatYmdSectionResult,
   formatDocVersion,
   formatDocVersionDetail,
 } from '../utils/format.js';
+import { YuqueError } from '../utils/error.js';
 import {
   isNonMarkdownDoc,
   assertBodyWritable,
@@ -36,8 +40,37 @@ async function appendDocToToc(
   }
 }
 
-function shouldUseYmd(format?: string): boolean {
-  return !format || format === 'markdown';
+function isYmdEngineEnabled(client: YuqueClient): boolean {
+  return (client.mdEngine ?? 'ymd') === 'ymd';
+}
+
+function shouldUseYmd(client: YuqueClient, format?: string): boolean {
+  return isYmdEngineEnabled(client) && (!format || format === 'markdown');
+}
+
+function toYmdBookLocator(repoId: string | number): { book_id?: number; namespace?: string } {
+  if (typeof repoId === 'number') return { book_id: repoId };
+  if (/^\d+$/.test(repoId)) return { book_id: Number(repoId) };
+  return { namespace: repoId };
+}
+
+function getRawApiErrorMessage(error: YuqueError): string {
+  if (error.apiMessage !== undefined) return error.apiMessage;
+  const original = error.originalError as
+    | { response?: { data?: { message?: string } } }
+    | undefined;
+  return original?.response?.data?.message ?? error.message;
+}
+
+function isUnsupportedVersionYmdFormatError(error: unknown): boolean {
+  if (!(error instanceof YuqueError)) return false;
+  if (error.statusCode === 400) return true;
+  if (error.statusCode === 422) {
+    const rawMessage = getRawApiErrorMessage(error);
+    if (/YMD_/i.test(rawMessage)) return false;
+    return /validation|format|enum|invalid param/i.test(rawMessage);
+  }
+  return false;
 }
 
 /** The YMD API only accepts numeric doc IDs, so slugs need one extra lookup. */
@@ -124,7 +157,7 @@ export const docTools = {
         ),
     }),
     handler: async (client, args) => {
-      if (shouldUseYmd(args.format) && !args.include_lake) {
+      if (shouldUseYmd(client, args.format) && !args.include_lake) {
         const { id: docId, doc: resolvedDoc } = await resolveDoc(client, args.repo_id, args.doc_id);
 
         // Sheet / Table / Board / Thread documents have no markdown body: /yfm/docs
@@ -167,7 +200,7 @@ export const docTools = {
 
   yuque_create_doc: defineTool({
     description:
-      'Create a new document in a repo/book. Sheet (lakesheet) and Table (laketable) documents cannot be created through the Open API.',
+      'Create a new document in a repo/book. By default (format omitted or markdown, when MD engine is ymd) the document is created through the YMD API; lake/html formats or legacy MD engine go through the legacy document API. Sheet (lakesheet) and Table (laketable) documents cannot be created through the Open API.',
     inputSchema: z.object({
       repo_id: z
         .union([z.string(), z.number()])
@@ -181,20 +214,48 @@ export const docTools = {
     handler: async (client, args) => {
       assertCreateFormatSupported(args.format);
 
-      const data = {
+      const legacyData = {
         title: args.title,
         slug: args.slug,
         body: args.body,
         format: args.format,
         public: args.public,
       };
-      const doc = await client.createDoc(args.repo_id, data);
+
+      let docId: number;
+      let formattedPayload: unknown;
+
+      if (shouldUseYmd(client, args.format)) {
+        try {
+          const ymdDoc = await client.createYmdDoc({
+            ...toYmdBookLocator(args.repo_id),
+            title: args.title,
+            slug: args.slug,
+            public: args.public,
+            yfm: args.body ?? '',
+          });
+          docId = ymdDoc.doc_id;
+          formattedPayload = formatYmdDocCreateResult(ymdDoc);
+        } catch (error) {
+          if (error instanceof YuqueError && error.statusCode === 404) {
+            const doc = await client.createDoc(args.repo_id, legacyData);
+            docId = doc.id;
+            formattedPayload = formatDoc(doc);
+          } else {
+            throw error;
+          }
+        }
+      } else {
+        const doc = await client.createDoc(args.repo_id, legacyData);
+        docId = doc.id;
+        formattedPayload = formatDoc(doc);
+      }
 
       // Auto-append to TOC
-      const tocWarning = await appendDocToToc(client, args.repo_id, doc.id);
+      const tocWarning = await appendDocToToc(client, args.repo_id, docId);
 
       const result: { type: 'text'; text: string }[] = [
-        { type: 'text' as const, text: JSON.stringify(formatDoc(doc), null, 2) },
+        { type: 'text' as const, text: JSON.stringify(formattedPayload, null, 2) },
       ];
       if (tocWarning) {
         result.push({ type: 'text' as const, text: tocWarning });
@@ -232,7 +293,7 @@ export const docTools = {
       };
       const hasMetadataUpdate = Object.values(metadata).some((value) => value !== undefined);
 
-      if (args.body !== undefined && shouldUseYmd(args.format)) {
+      if (args.body !== undefined && shouldUseYmd(client, args.format)) {
         if (hasMetadataUpdate) {
           throw new Error(
             'A markdown body update goes through the YMD API and cannot change title/slug/public in the same call. ' +
@@ -263,6 +324,82 @@ export const docTools = {
     },
   }),
 
+  yuque_get_doc_outline: defineTool({
+    description:
+      'Get the heading section outline of a document through the YMD API. Returns section refs (e.g., "section:...") for targeted section reads and updates.',
+    inputSchema: z.object({
+      doc_id: z
+        .number()
+        .int()
+        .positive()
+        .describe('Document ID (numeric). Resolve a slug with yuque_get_doc first.'),
+    }),
+    handler: async (client, args) => {
+      const outline = await client.getYmdDocOutline(args.doc_id);
+      return toTextResult(formatYmdSectionOutline(outline));
+    },
+  }),
+
+  yuque_get_doc_section: defineTool({
+    description:
+      'Read a single heading section of a document through the YMD API. Returns the section body and its SHA-256 content_hash required by yuque_update_doc_section.',
+    inputSchema: z.object({
+      doc_id: z
+        .number()
+        .int()
+        .positive()
+        .describe('Document ID (numeric). Resolve a slug with yuque_get_doc first.'),
+      ref: z
+        .string()
+        .trim()
+        .min(1)
+        .max(2048)
+        .describe('Section reference returned by yuque_get_doc_outline (e.g., "section:...")'),
+    }),
+    handler: async (client, args) => {
+      const section = await client.getYmdDocSection(args.doc_id, args.ref);
+      return toTextResult(formatYmdSectionResult(section));
+    },
+  }),
+
+  yuque_update_doc_section: defineTool({
+    description:
+      'Replace the body of a single heading section through the YMD API with optimistic concurrency control. Pass the expected_content_hash from yuque_get_doc_section; returns 409 if the section changed, the doc has an unpublished draft, or another write is in progress.',
+    inputSchema: z.object({
+      doc_id: z
+        .number()
+        .int()
+        .positive()
+        .describe('Document ID (numeric). Resolve a slug with yuque_get_doc first.'),
+      ref: z
+        .string()
+        .trim()
+        .min(1)
+        .max(2048)
+        .describe('Section reference returned by yuque_get_doc_outline (e.g., "section:...")'),
+      body: z
+        .string()
+        .describe(
+          'Replacement section body in YMD/Markdown (excluding the section heading line; pass empty string to clear the section body)'
+        ),
+      expected_content_hash: z
+        .string()
+        .trim()
+        .min(1)
+        .max(128)
+        .describe(
+          'SHA-256 content_hash from yuque_get_doc_section for optimistic concurrency validation'
+        ),
+    }),
+    handler: async (client, args) => {
+      const updated = await client.updateYmdDocSection(args.doc_id, args.ref, {
+        body: args.body,
+        expected_content_hash: args.expected_content_hash,
+      });
+      return toTextResult(formatYmdSectionResult(updated));
+    },
+  }),
+
   yuque_list_doc_versions: defineTool({
     description:
       'List the published version history of a document (up to 100 versions, newest first): version id, title, slug and publish time. Use yuque_get_doc_version to read a version body or diff.',
@@ -288,20 +425,24 @@ export const docTools = {
 
   yuque_get_doc_version: defineTool({
     description:
-      'Read one document version: markdown body (body_md, falling back to the raw body) plus the diff against the previous version.',
+      'Read one document version: YMD/markdown body (body_md, falling back to the raw body) plus the diff against the previous version. Uses format=ymd by default when MD engine is ymd.',
     inputSchema: z.object({
       version_id: z.number().int().positive().describe('Version ID from yuque_list_doc_versions'),
     }),
     handler: async (client, args) => {
+      if (isYmdEngineEnabled(client)) {
+        try {
+          const version = await client.getDocVersion(args.version_id, { format: 'ymd' });
+          return toTextResult(formatDocVersionDetail(version, { normalizeYmdImages: true }));
+        } catch (error) {
+          if (!isUnsupportedVersionYmdFormatError(error)) {
+            throw error;
+          }
+        }
+      }
+
       const version = await client.getDocVersion(args.version_id);
-      return {
-        content: [
-          {
-            type: 'text' as const,
-            text: JSON.stringify(formatDocVersionDetail(version), null, 2),
-          },
-        ],
-      };
+      return toTextResult(formatDocVersionDetail(version));
     },
   }),
 };

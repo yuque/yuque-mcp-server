@@ -3,7 +3,10 @@ import type {
   YuqueRepo,
   YuqueDoc,
   YuqueYmdDoc,
+  YuqueYmdDocCreateResult,
   YuqueYmdDocWriteResult,
+  YuqueYmdSectionOutline,
+  YuqueYmdSectionResult,
   YuqueTocItem,
   YuqueSearchResult,
   YuqueDocVersion,
@@ -179,6 +182,21 @@ export function formatYmdDoc(doc: YuqueYmdDoc) {
   };
 }
 
+/** Format the result of a YMD markdown doc create. */
+export function formatYmdDocCreateResult(result: YuqueYmdDocCreateResult) {
+  return {
+    id: result.doc_id,
+    book_id: result.book_id,
+    slug: result.slug,
+    title: result.title,
+    url: result.url,
+    format: 'markdown',
+    public: result.public === 1,
+    created_at: result.created_at,
+    updated_at: result.updated_at,
+  };
+}
+
 /** Format the result of a YMD markdown doc write. */
 export function formatYmdDocWriteResult(result: YuqueYmdDocWriteResult) {
   return {
@@ -186,6 +204,31 @@ export function formatYmdDocWriteResult(result: YuqueYmdDocWriteResult) {
     title: result.title,
     url: result.url,
     updated_at: result.updated_at,
+  };
+}
+
+/** Format a YMD document section outline. */
+export function formatYmdSectionOutline(outline: YuqueYmdSectionOutline) {
+  return {
+    id: outline.doc_id,
+    title: outline.title,
+    url: outline.url,
+    updated_at: outline.updated_at,
+    sections: outline.sections,
+  };
+}
+
+/** Format a YMD document section read or write result. */
+export function formatYmdSectionResult(result: YuqueYmdSectionResult) {
+  return {
+    id: result.doc_id,
+    title: result.title,
+    url: result.url,
+    updated_at: result.updated_at,
+    section: {
+      ...result.section,
+      body: htmlImagesToMarkdown(result.section.body),
+    },
   };
 }
 
@@ -204,11 +247,15 @@ export function formatDocVersion(version: YuqueDocVersion) {
 }
 
 /** Format a document version including its body and diff. */
-export function formatDocVersionDetail(version: YuqueDocVersionDetail) {
+export function formatDocVersionDetail(
+  version: YuqueDocVersionDetail,
+  options?: { normalizeYmdImages?: boolean }
+) {
+  const rawBody = version.body_md || version.body;
   return {
     ...formatDocVersion(version),
     format: version.format,
-    body: version.body_md || version.body,
+    body: options?.normalizeYmdImages && rawBody ? htmlImagesToMarkdown(rawBody) : rawBody,
     diff: version.diff,
   };
 }

@@ -219,7 +219,8 @@ describe('HTTP entry', () => {
     expect(indexMocks.transports).toHaveLength(1);
     expect(indexMocks.createMCPServer).toHaveBeenCalledWith(
       'arg-token',
-      'https://yuque.internal/api/v2'
+      'https://yuque.internal/api/v2',
+      { mdEngine: 'ymd' }
     );
     expect(indexMocks.connect).toHaveBeenCalledTimes(1);
     expect(indexMocks.handleRequest).toHaveBeenCalledWith(initReq, initRes, initializeBody);
