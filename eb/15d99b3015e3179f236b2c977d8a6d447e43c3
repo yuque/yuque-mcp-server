@@ -1,0 +1,22 @@
+src/config.ts
+  h_f7403adfdbae37 25-29
+src/tools/doc.ts
+  h_f7403adfdbae37 57-64,69-71
+src/utils/error.ts
+  h_f7403adfdbae37 5-6,51
+tests/tools/doc.test.ts
+  h_f7403adfdbae37 4,430-450
+tests/utils/config.test.ts
+  h_f7403adfdbae37 77-79
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "eb15d99b3015e3179f236b2c977d8a6d447e43c3",
+  "prompts": {},
+  "humans": {
+    "h_f7403adfdbae37": {
+      "author": "季初 <jichu@U-4WQG022M-1941.local>"
+    }
+  }
+}
