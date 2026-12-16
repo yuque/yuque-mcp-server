@@ -1,3 +1,14 @@
+# [1.3.0](https://github.com/yuque/yuque-mcp-server/compare/v1.2.0...v1.3.0) (2026-12-16)
+
+
+### Bug Fixes
+
+* match raw API message on 422 version fallback and trim empty YUQUE_MD_ENGINE ([eb15d99](https://github.com/yuque/yuque-mcp-server/commit/eb15d99b3015e3179f236b2c977d8a6d447e43c3))
+
+
+### Features
+
+* complete YMD full cutover with section tools and legacy escape hatch ([344f228](https://github.com/yuque/yuque-mcp-server/commit/344f228e662c1850cf9745324144fc73b8f2afff))
 # [1.2.0](https://github.com/yuque/yuque-mcp-server/compare/v1.1.1...v1.2.0) (2026-12-07)
 
 
