@@ -1,3 +1,9 @@
+## [1.3.1](https://github.com/yuque/yuque-mcp-server/compare/v1.3.0...v1.3.1) (2026-12-16)
+
+
+### Bug Fixes
+
+* handle array data response with meta.total in yuque_search ([25c7f75](https://github.com/yuque/yuque-mcp-server/commit/25c7f753f6896f482e789487d3cdfad2098331c6))
 # [1.3.0](https://github.com/yuque/yuque-mcp-server/compare/v1.2.0...v1.3.0) (2026-12-16)
 
 
