@@ -8,6 +8,7 @@ import type {
   YuqueYmdSectionOutline,
   YuqueYmdSectionResult,
   YuqueTocItem,
+  YuqueSearchHit,
   YuqueSearchResult,
   YuqueDocVersion,
   YuqueDocVersionDetail,
@@ -266,21 +267,43 @@ function stripHtml(text: string): string {
 }
 
 /** Format search results — strips highlight markup and trims to essential fields. */
-export function formatSearchResult(result: YuqueSearchResult | null | undefined) {
-  if (!result || !Array.isArray(result.items)) {
+export function formatSearchResult(
+  result: YuqueSearchResult | YuqueSearchHit[] | null | undefined
+) {
+  let items: YuqueSearchHit[];
+  let total: number;
+
+  if (Array.isArray(result)) {
+    items = result;
+    total = result.length;
+  } else if (result && Array.isArray(result.items)) {
+    items = result.items;
+    total = typeof result.total === 'number' ? result.total : result.items.length;
+  } else {
     return { total: 0, items: [] };
   }
+
   return {
-    total: result.total,
-    items: result.items.map((item) => ({
-      id: item.id,
-      type: item.type,
-      title: stripHtml(item.title ?? ''),
-      summary: stripHtml(item.body ?? ''),
-      url: item.url,
-      ...(item.book && { book: item.book }),
-      updated_at: item.updated_at,
-    })),
+    total,
+    items: items.map((item) => {
+      const book = item.book ?? item.target?.book;
+      const updatedAt = item.updated_at ?? item.target?.updated_at;
+      const namespace = item.target?.namespace;
+      const bookId = !book ? item.target?.book_id : undefined;
+
+      return {
+        id: item.id,
+        type: item.type,
+        title: stripHtml(item.title ?? ''),
+        summary: stripHtml(item.summary ?? item.body ?? ''),
+        url: item.url,
+        ...(item.info !== undefined && { info: stripHtml(item.info) }),
+        ...(book && { book }),
+        ...(bookId !== undefined && { book_id: bookId }),
+        ...(namespace !== undefined && { namespace }),
+        ...(updatedAt !== undefined && { updated_at: updatedAt }),
+      };
+    }),
   };
 }
 

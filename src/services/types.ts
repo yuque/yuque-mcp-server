@@ -211,22 +211,49 @@ export interface YuqueTocItem {
   visible: number;
 }
 
+export interface YuqueSearchBookRef {
+  id: number;
+  name: string;
+  namespace: string;
+}
+
+export interface YuqueSearchTarget {
+  id?: number;
+  slug?: string;
+  name?: string;
+  namespace?: string;
+  book_id?: number;
+  book?: YuqueSearchBookRef;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface YuqueSearchHit {
+  id: number;
+  type: string;
+  title: string;
+  summary?: string;
+  body?: string;
+  url: string;
+  info?: string;
+  book?: YuqueSearchBookRef;
+  target?: YuqueSearchTarget;
+  created_at?: string;
+  updated_at?: string;
+}
+
 export interface YuqueSearchResult {
-  items: Array<{
-    id: number;
-    type: string;
-    title: string;
-    url: string;
-    body: string;
-    book?: {
-      id: number;
-      name: string;
-      namespace: string;
-    };
-    created_at: string;
-    updated_at: string;
-  }>;
+  items: YuqueSearchHit[];
   total: number;
+}
+
+export interface YuqueSearchApiResponse {
+  meta?: {
+    total?: number;
+    pageNo?: number;
+    pageSize?: number;
+  };
+  data?: YuqueSearchHit[] | YuqueSearchResult;
 }
 
 export interface YuqueApiResponse<T> {

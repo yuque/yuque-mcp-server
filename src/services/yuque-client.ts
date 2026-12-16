@@ -12,6 +12,7 @@ import type {
   UpdateYmdDocSectionData,
   YuqueTocItem,
   YuqueSearchResult,
+  YuqueSearchApiResponse,
   YuqueDocVersion,
   YuqueDocVersionDetail,
   GetDocVersionOptions,
@@ -97,8 +98,19 @@ export class YuqueClient {
       const params: { q: string; type?: string; page?: number } = { q: query };
       if (type) params.type = type;
       if (page !== undefined) params.page = page;
-      const r = await this.client.get<YuqueApiResponse<YuqueSearchResult>>('/search', { params });
-      return r.data.data;
+      const r = await this.client.get<YuqueSearchApiResponse>('/search', { params });
+      const payload = r.data?.data;
+      if (Array.isArray(payload)) {
+        const total = typeof r.data?.meta?.total === 'number' ? r.data.meta.total : payload.length;
+        return { total, items: payload };
+      }
+      if (payload && Array.isArray(payload.items)) {
+        return {
+          total: typeof payload.total === 'number' ? payload.total : payload.items.length,
+          items: payload.items,
+        };
+      }
+      return { total: 0, items: [] };
     });
   }
 

@@ -150,10 +150,28 @@ const toolCases: ToolCase[] = [
     name: 'yuque_search',
     args: { query: 'release notes', type: 'doc' },
     setup: (http) => {
-      http.get.mockReturnValue(apiResponse({ items: [{ id: 1, type: 'doc' }], total: 1 }));
+      http.get.mockReturnValue(
+        Promise.resolve({
+          data: {
+            meta: { total: 1, pageNo: 1, pageSize: 20 },
+            data: [
+              {
+                id: 1,
+                type: 'doc',
+                title: '<em>Release</em> notes',
+                summary: 'Summary for <em>release</em>',
+                url: '/user/book/release-notes',
+              },
+            ],
+          },
+        })
+      );
     },
     assert: (http, result) => {
-      expect(parseJson(result)).toMatchObject({ total: 1 });
+      expect(parseJson(result)).toMatchObject({
+        total: 1,
+        items: [{ id: 1, title: 'Release notes', summary: 'Summary for release' }],
+      });
       expect(http.get).toHaveBeenCalledWith('/search', {
         params: { q: 'release notes', type: 'doc' },
       });
