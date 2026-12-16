@@ -99,6 +99,53 @@ describe('YuqueClient', () => {
         params: { q: 'test', type: 'doc' },
       });
     });
+
+    it('should normalize array data with meta.total from the real v2 search API', async () => {
+      const hits = [
+        {
+          id: 101,
+          type: 'doc',
+          title: '<em>YMD</em> Guide',
+          summary: 'Intro to <em>YMD</em>',
+          url: '/group/book/ymd-guide',
+          info: 'group / book',
+          target: {
+            id: 101,
+            book_id: 88,
+            updated_at: '2026-12-16T00:00:00.000Z',
+          },
+        },
+      ];
+      const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
+      mockClient.get.mockResolvedValue({
+        data: {
+          meta: { total: 12, pageNo: 1, pageSize: 20 },
+          data: hits,
+        },
+      });
+
+      const result = await client.search('YMD', 'doc', 1);
+      expect(result).toEqual({ total: 12, items: hits });
+      expect(mockClient.get).toHaveBeenCalledWith('/search', {
+        params: { q: 'YMD', type: 'doc', page: 1 },
+      });
+    });
+
+    it('should fall back to array length when meta.total is absent', async () => {
+      const hits = [{ id: 202, type: 'repo', title: '<em>YMD</em> Lab', url: '/group/ymd-lab' }];
+      const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
+      mockClient.get.mockResolvedValue({ data: { data: hits } });
+
+      const result = await client.search('ymd', 'repo');
+      expect(result).toEqual({ total: 1, items: hits });
+    });
+
+    it('should return empty result when search response data is missing', async () => {
+      const mockClient = client['client'] as { get: ReturnType<typeof vi.fn> };
+      mockClient.get.mockResolvedValue({ data: {} });
+
+      expect(await client.search('empty', 'doc')).toEqual({ total: 0, items: [] });
+    });
   });
 
   describe('repo operations', () => {

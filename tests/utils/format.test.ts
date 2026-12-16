@@ -8,6 +8,7 @@ import {
   formatDocVersion,
   formatDocVersionDetail,
   formatYmdDoc,
+  formatSearchResult,
   formatToc,
 } from '../../src/utils/format.js';
 import type { YuqueUser, YuqueRepo, YuqueDoc, YuqueTocItem } from '../../src/services/types.js';
@@ -488,6 +489,103 @@ describe('format utilities', () => {
     it('should leave tags without a src attribute and non-image HTML untouched', () => {
       const yfm = '<img data-src="x" /><div>文字</div>';
       expect(formatYmdDoc({ ...ymdDoc, yfm }).body).toBe(yfm);
+    });
+  });
+
+  describe('formatSearchResult', () => {
+    it('should accept a raw array of search hits and map doc/repo fields', () => {
+      const formatted = formatSearchResult([
+        {
+          id: 1,
+          type: 'doc',
+          title: '<em>YMD</em> Intro',
+          summary: 'Details about <em>YMD</em>',
+          url: '/group/book/ymd',
+          info: '<em>group</em> / book',
+          target: {
+            id: 1,
+            book_id: 42,
+            book: { id: 42, name: 'Book', namespace: 'group/book' },
+            updated_at: '2026-12-16T01:00:00.000Z',
+          },
+        },
+        {
+          id: 42,
+          type: 'repo',
+          title: '<em>YMD</em> Lab',
+          summary: 'Repo <em>summary</em>',
+          url: '/group/ymd-lab',
+          info: 'group',
+          target: {
+            id: 42,
+            namespace: 'group/ymd-lab',
+            updated_at: '2026-12-15T01:00:00.000Z',
+          },
+        },
+      ]);
+
+      expect(formatted).toEqual({
+        total: 2,
+        items: [
+          {
+            id: 1,
+            type: 'doc',
+            title: 'YMD Intro',
+            summary: 'Details about YMD',
+            url: '/group/book/ymd',
+            info: 'group / book',
+            book: { id: 42, name: 'Book', namespace: 'group/book' },
+            updated_at: '2026-12-16T01:00:00.000Z',
+          },
+          {
+            id: 42,
+            type: 'repo',
+            title: 'YMD Lab',
+            summary: 'Repo summary',
+            url: '/group/ymd-lab',
+            info: 'group',
+            namespace: 'group/ymd-lab',
+            updated_at: '2026-12-15T01:00:00.000Z',
+          },
+        ],
+      });
+    });
+
+    it('should preserve total from { total, items } and fall back to body / book_id', () => {
+      const formatted = formatSearchResult({
+        total: 12,
+        items: [
+          {
+            id: 9,
+            type: 'doc',
+            title: '<em>Legacy</em>',
+            body: 'Body <em>snippet</em>',
+            url: '/u/b/d',
+            target: { book_id: 77 },
+            updated_at: '2026-12-10',
+          },
+        ],
+      });
+
+      expect(formatted).toEqual({
+        total: 12,
+        items: [
+          {
+            id: 9,
+            type: 'doc',
+            title: 'Legacy',
+            summary: 'Body snippet',
+            url: '/u/b/d',
+            book_id: 77,
+            updated_at: '2026-12-10',
+          },
+        ],
+      });
+    });
+
+    it('should return empty shape for null or undefined', () => {
+      expect(formatSearchResult(null)).toEqual({ total: 0, items: [] });
+      expect(formatSearchResult(undefined)).toEqual({ total: 0, items: [] });
     });
   });
 
