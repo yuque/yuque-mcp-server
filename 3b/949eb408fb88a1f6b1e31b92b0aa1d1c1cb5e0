@@ -1,0 +1,20 @@
+CHANGELOG.md
+  h_f7403adfdbae37 1-6
+package-lock.json
+  h_f7403adfdbae37 3,9
+package.json
+  h_f7403adfdbae37 3
+server.json
+  h_f7403adfdbae37 9,14
+---
+{
+  "schema_version": "authorship/3.0.0",
+  "git_ai_version": "1.7.9",
+  "base_commit_sha": "3b949eb408fb88a1f6b1e31b92b0aa1d1c1cb5e0",
+  "prompts": {},
+  "humans": {
+    "h_f7403adfdbae37": {
+      "author": "季初 <jichu@U-4WQG022M-1941.local>"
+    }
+  }
+}
